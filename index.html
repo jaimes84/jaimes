@@ -1285,9 +1285,16 @@
 
 const PROYECTO_ID = 'ygpsqwwovhlqmgknczgz';
 const SUPABASE_URL = 'https://' + PROYECTO_ID + '.supabase.co';
-const SUPABASE_ANON_KEY = 'sb_publishable_ltM6T';
-const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const SUPABASE_ANON_KEY = 'PEGA_AQUI_TU_CLAVE_ANON_COMPLETA';
 const NOMBRE_BUCKET = 'CARPETA PRIVADA';
+let supabaseClient = null;
+
+function getSupabase() {
+  if (!supabaseClient && window.supabase) {
+    supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  }
+  return supabaseClient;
+}
 
 const inputBuscador1984 = document.getElementById('buscadorScripts');
 if (inputBuscador1984) {
@@ -1300,6 +1307,7 @@ if (inputBuscador1984) {
     }
   });
 }
+
 
 function abrirCarpetaPrivada2025() {
   const clave = prompt('🔑 Ingresa la clave de acceso:');
