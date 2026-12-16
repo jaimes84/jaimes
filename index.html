@@ -1308,7 +1308,6 @@ if (inputBuscador1984) {
   });
 }
 
-
 function abrirCarpetaPrivada2025() {
   const clave = prompt('🔑 Ingresa la clave de acceso:');
   if (clave === '2025') {
@@ -1327,9 +1326,15 @@ function cerrarCarpetaPrivada() {
 
 async function listarArchivosSupabase() {
   const contenedor = document.getElementById('listaArchivosSupabase');
+  const sb = getSupabase();
+  if (!sb) {
+    contenedor.innerHTML = '<p style="color:#ff6464;font-size:13px;">Cargando librería de Supabase, intenta de nuevo en 2 segundos...</p>';
+    return;
+  }
+
   contenedor.innerHTML = '<p style="color:#7dd3fc;font-size:13px;">Cargando archivos...</p>';
 
-  const { data, error } = await supabaseClient.storage.from(NOMBRE_BUCKET).list('', {
+  const { data, error } = await sb.storage.from(NOMBRE_BUCKET).list('', {
     sortBy: { column: 'created_at', order: 'desc' }
   });
 
@@ -1346,7 +1351,7 @@ async function listarArchivosSupabase() {
 
   contenedor.innerHTML = '';
   archivosReales.forEach(archivo => {
-    const { data: urlData } = supabaseClient.storage.from(NOMBRE_BUCKET).getPublicUrl(archivo.name);
+    const { data: urlData } = sb.storage.from(NOMBRE_BUCKET).getPublicUrl(archivo.name);
     const fila = document.createElement('div');
     fila.style.cssText = 'display:flex; justify-content:space-between; align-items:center; background:#030c19; border:1px solid rgba(0,200,255,0.25); padding:10px 14px; border-radius:8px; gap:10px;';
     fila.innerHTML = `
@@ -1365,7 +1370,7 @@ async function subirArchivoSupabase() {
   const archivo = input.files[0];
   if (!archivo) return alert('Selecciona un archivo primero.');
 
-  const { error } = await supabaseClient.storage.from(NOMBRE_BUCKET).upload(archivo.name, archivo, { upsert: true });
+  const { error } = await getSupabase().storage.from(NOMBRE_BUCKET).upload(archivo.name, archivo, { upsert: true });
   if (error) return alert('Error al subir: ' + error.message);
 
   input.value = '';
@@ -1374,9 +1379,10 @@ async function subirArchivoSupabase() {
 
 async function eliminarArchivoSupabase(nombreArchivo) {
   if (!confirm(`¿Eliminar "${nombreArchivo}"?`)) return;
-  const { error } = await supabaseClient.storage.from(NOMBRE_BUCKET).remove([nombreArchivo]);
+  const { error } = await getSupabase().storage.from(NOMBRE_BUCKET).remove([nombreArchivo]);
   if (error) return alert('Error al eliminar: ' + error.message);
   listarArchivosSupabase();
+}
 
 
 }  
