@@ -7,12 +7,11 @@
   <title>SOPORTE TÉCNICO — DOMINGUEZ JAIMES</title>
   <link rel="icon" type="image/png" href="logo.png" />
   <script>
-  const s = document.createElement('script');
-  s.src = 'https://' + 'cdn.jsdelivr.net/npm/' + '@supabase/supabase-js@2';
-  document.head.appendChild(s);
-</script>
-<style>
-
+    const s = document.createElement('script');
+    s.src = 'https://' + 'cdn.jsdelivr.net/npm/' + '@supabase/supabase-js@2';
+    document.head.appendChild(s);
+  </script>
+  <style>
     body {
       margin: 0;
       min-height: 100vh;
@@ -169,6 +168,7 @@
     input[type="text"],
     input[type="search"] {
       width: 100%;
+      box-sizing: border-box;
       padding: 14px 40px 14px 14px;
       border: 1px solid #254d70;
       border-radius: 8px;
@@ -646,15 +646,15 @@
             <button type="button" id="tabDescargas" class="tab-btn activo" onclick="cambiarCarpeta('descargas')">📦 Descargas</button>
             <button type="button" id="tabScripts" class="tab-btn" onclick="cambiarCarpeta('scripts')">📁 Scripts CMD</button>
           </div>
-        </div>DOMINGUEZ JAIMES
+        </div>
 
         <!-- CARPETA 1: DESCARGAS ORIGINALES CONSERVADAS -->
         <div id="vistaDescargas">
           <div class="seccion-descargas">
-           <a href="https://drive.google.com/file/d/1K1I8TH8-qz4p1hYNlU6AGc1k0bBA35ev/view?usp=sharing" class="carpeta-link" target="_blank" rel="noopener noreferrer">🖨️ Descargar Drivers Impresora</a>
+            <a href="https://drive.google.com/file/d/1K1I8TH8-qz4p1hYNlU6AGc1k0bBA35ev/view?usp=sharing" class="carpeta-link" target="_blank" rel="noopener noreferrer">🖨️ Descargar Drivers Impresora</a>
             <a href="ONLYOFFICEDesktopInstaller.exe" class="carpeta-link" download>📄 Descargar OFFICE</a>
-<a href="winrar-x64-723es%20(1).exe" class="carpeta-link" download>📦 Descargar WinRAR</a>
-<a href="OInstall.rar" class="carpeta-link" download>💿 Descargar OFFICE 2019</a>
+            <a href="winrar-x64-723es%20(1).exe" class="carpeta-link" download>📦 Descargar WinRAR</a>
+            <a href="OInstall.rar" class="carpeta-link" download>💿 Descargar OFFICE 2019</a>
           </div>
 
           <div class="separador-carpeta">
@@ -676,28 +676,29 @@
               <input type="search" id="buscadorScripts" placeholder="Buscar VPN, hosts, Office, sfc..." oninput="renderListaScripts()" />
             </div>
           </div>
-<div id="accesoCarpeta1984" class="oculto" style="margin-bottom: 16px; padding: 14px; border: 1px solid #00eaff; border-radius: 12px; background: rgba(0, 170, 255, 0.12); text-align: center; box-shadow: 0 0 18px rgba(0, 229, 255, 0.25);">
-  <span style="color: #00eaff; font-weight: bold; display: block; margin-bottom: 8px;">🔐 ARCHIVOS PRIVADOS DETECTADOS</span>
-  <button type="button" class="btn-abrir-scripts" onclick="abrirCarpetaPrivada2025()" style="max-width: 280px;">
-    📁 Ingresar a Carpeta Privada
-  </button>
-</div>
 
-<div id="gestorCarpetaPrivada" class="oculto" style="margin-bottom: 20px; padding: 18px; border: 1px solid #00eaff; border-radius: 14px; background: rgba(3, 11, 23, 0.95);">
-  <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(0,200,255,0.2); padding-bottom: 10px; margin-bottom: 14px;">
-    <strong style="color: #00eaff; font-size: 16px;">📂 Bóveda Privada (Supabase)</strong>
-    <button type="button" class="btn-mini" onclick="cerrarCarpetaPrivada()">✖ Cerrar bóveda</button>
-  </div>
+          <div id="accesoCarpeta1984" class="oculto" style="margin-bottom: 16px; padding: 14px; border: 1px solid #00eaff; border-radius: 12px; background: rgba(0, 170, 255, 0.12); text-align: center; box-shadow: 0 0 18px rgba(0, 229, 255, 0.25);">
+            <span style="color: #00eaff; font-weight: bold; display: block; margin-bottom: 8px;">🔐 ARCHIVOS PRIVADOS DETECTADOS</span>
+            <button type="button" class="btn-abrir-scripts" onclick="abrirCarpetaPrivada2025()" style="max-width: 280px;">
+              📁 Ingresar a Carpeta Privada
+            </button>
+          </div>
 
-  <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 16px; background: #020813; padding: 12px; border-radius: 10px; border: 1px solid rgba(0,200,255,0.2);">
-    <input type="file" id="archivoSubirSupabase" style="color: #cbd5e1; font-size: 13px; flex: 1;" />
-    <button type="button" class="btn-principal" onclick="subirArchivoSupabase()" style="width: auto; padding: 10px 18px; margin: 0; font-size: 13px;">
-      ⬆️ Subir Archivo
-    </button>
-  </div>
+          <div id="gestorCarpetaPrivada" class="oculto" style="margin-bottom: 20px; padding: 18px; border: 1px solid #00eaff; border-radius: 14px; background: rgba(3, 11, 23, 0.95);">
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(0,200,255,0.2); padding-bottom: 10px; margin-bottom: 14px;">
+              <strong style="color: #00eaff; font-size: 16px;">📂 Bóveda Privada (Supabase)</strong>
+              <button type="button" class="btn-mini" onclick="cerrarCarpetaPrivada()">✖ Cerrar bóveda</button>
+            </div>
 
-  <div id="listaArchivosSupabase" style="display: flex; flex-direction: column; gap: 8px;"></div>
-</div>
+            <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 16px; background: #020813; padding: 12px; border-radius: 10px; border: 1px solid rgba(0,200,255,0.2);">
+              <input type="file" id="archivoSubirSupabase" style="color: #cbd5e1; font-size: 13px; flex: 1;" />
+              <button type="button" class="btn-principal" onclick="subirArchivoSupabase()" style="width: auto; padding: 10px 18px; margin: 0; font-size: 13px;">
+                ⬆️ Subir Archivo
+              </button>
+            </div>
+
+            <div id="listaArchivosSupabase" style="display: flex; flex-direction: column; gap: 8px;"></div>
+          </div>
 
           <div class="scripts-grid">
             <div id="listaScripts" class="scripts-lista"></div>
@@ -874,7 +875,7 @@
         ],
         raw: `systeminfo\ntasklist\ntaskkill /PID 1234 /F\nipconfig /all\narp -a\nnetstat -ano\nsfc /scannow\nDISM /Online /Cleanup-Image /ScanHealth\nchkdsk C: /scan\ngpresult /r`
       },
-            {
+      {
         id: 'office-2021-ospp',
         tituloCorto: 'Office 2021 (OSPP.VBS)',
         titulo: 'Activación de Office 2021 (OSPP.VBS)',
@@ -909,7 +910,6 @@
         ],
         raw: '@echo off\ntitle ACTIVACION MICROSOFT OFFICE 2021\ncolor 0A\n\necho ========================================\necho       OFFICE 2021 - ACTIVACION\necho ========================================\n\nset "OSPP=%ProgramFiles%\\Microsoft Office\\Office16\\OSPP.VBS"\n\nif not exist "%OSPP%" (\n    set "OSPP=%ProgramFiles(x86)%\\Microsoft Office\\Office16\\OSPP.VBS"\n)\n\nif not exist "%OSPP%" (\n    echo No se encontro OSPP.VBS.\n    pause\n    exit /b\n)\n\necho.\necho 1. Consultar licencia\ncscript //nologo "%OSPP%" /dstatus\n\necho.\necho 2. Para activar, introduce una clave valida.\nset /p KEY=Ingresa tu clave de 25 caracteres:\n\ncscript //nologo "%OSPP%" /inpkey:%KEY%\n\necho.\necho Intentando activar Office...\ncscript //nologo "%OSPP%" /act\npause'
       }
-
     ];
 
     let scriptSeleccionadoId = SCRIPTS_DATA[0].id;
@@ -935,7 +935,7 @@
         pct = Math.min(100, pct + 5);
         barra.style.width = pct + '%';
         txt.textContent = pct < 100 ? `Iniciando sistema... ${pct}%` : 'Sistema listo · 100%';
-           if (pct >= 100) {
+        if (pct >= 100) {
           clearInterval(t);
           setTimeout(() => {
             if (!document.getElementById('pantallaIntro').classList.contains('oculto')) {
@@ -943,7 +943,6 @@
             }
           }, 500);
         }
-
       }, 90);
     }
     animarIntro();
@@ -1094,7 +1093,7 @@
 
       if (filtrados.length === 0) {
         lista.innerHTML = '';
-        detalle.innerHTML = `<p style="text-align:center;margin:20px 0;">No se encontraron scripts para "${q}".</p>`;
+        detalle.innerHTML = `<p style="text-align:center;margin:20px 0;">No se encontraron scripts para "${escapeHtml(q)}".</p>`;
         return;
       }
 
@@ -1104,8 +1103,8 @@
 
       lista.innerHTML = filtrados.map(s => `
         <button type="button" class="script-item-btn ${s.id === scriptSeleccionadoId ? 'activo' : ''}" onclick="seleccionarScript('${s.id}')">
-          <span class="script-item-titulo">📁 ${s.tituloCorto}</span>
-          <span class="script-item-sub">${s.categoria} · ${s.archivo}</span>
+          <span class="script-item-titulo">📁 ${escapeHtml(s.tituloCorto)}</span>
+          <span class="script-item-sub">${escapeHtml(s.categoria)} · ${escapeHtml(s.archivo)}</span>
         </button>
       `).join('');
 
@@ -1113,9 +1112,9 @@
       let html = `
         <div class="detalle-top">
           <div>
-            <div style="font-size:12px;color:#00eaff;">${activo.categoria} · ${activo.archivo}</div>
-            <h3 style="margin:4px 0 6px;font-size:19px;">${activo.titulo}</h3>
-            <p style="margin:0;font-size:13px;">${activo.resumen}</p>
+            <div style="font-size:12px;color:#00eaff;">${escapeHtml(activo.categoria)} · ${escapeHtml(activo.archivo)}</div>
+            <h3 style="margin:4px 0 6px;font-size:19px;">${escapeHtml(activo.titulo)}</h3>
+            <p style="margin:0;font-size:13px;">${escapeHtml(activo.resumen)}</p>
           </div>
           <div style="display:flex;gap:6px;">
             <button type="button" class="btn-mini" onclick="descargarScript('${activo.id}','txt')">⬇ .TXT</button>
@@ -1125,18 +1124,18 @@
         <div class="aviso-admin">⚠️ Ejecuta el Símbolo del sistema (CMD) como <strong>Administrador</strong> antes de aplicar estos comandos.</div>
       `;
 
-            if (activo.pasos) {
+      if (activo.pasos) {
         activo.pasos.forEach((p, idx) => {
           html += `
             <div class="paso-bloque">
               <div class="paso-top">
-                <span class="paso-titulo">${p.titulo}</span>
+                <span class="paso-titulo">${escapeHtml(p.titulo)}</span>
                 <div style="display:flex;gap:6px;">
                   <button type="button" class="btn-mini" onclick="copiarTexto(this, '${activo.id}', ${idx})">📋 Copiar</button>
                   <button type="button" class="btn-mini" onclick="descargarPasoBat('${activo.id}', ${idx})">⚡ .BAT</button>
                 </div>
               </div>
-              <p style="margin:6px 0;font-size:12px;">${p.desc}</p>
+              <p style="margin:6px 0;font-size:12px;">${escapeHtml(p.desc)}</p>
               <pre class="cmd-code">${escapeHtml(p.cmd)}</pre>
             </div>
           `;
@@ -1160,10 +1159,9 @@
         html += `</tbody></table>`;
       }
 
-
       if (activo.verificacion) {
         html += `<div class="paso-bloque"><strong style="font-size:13px;color:#fff;">Cómo comprobar si se aplicaron:</strong><ol style="margin:8px 0 0 18px;padding:0;font-size:12px;color:#cbd5e1;">`;
-        activo.verificacion.forEach(v => { html += `<li style="margin-bottom:4px;">${v}</li>`; });
+        activo.verificacion.forEach(v => { html += `<li style="margin-bottom:4px;">${escapeHtml(v)}</li>`; });
         html += `</ol></div>`;
       }
 
@@ -1192,6 +1190,7 @@
       const s = SCRIPTS_DATA.find(x => x.id === id);
       if (s && s.tabla && s.tabla[idx]) copiarAlPortapapeles(btn, s.tabla[idx][0]);
     }
+
     function generarBatAdmin(nombreArchivo, comando) {
       const contenido = [
         '@echo off',
@@ -1236,7 +1235,7 @@
       }
     }
 
-       function descargarScript(id, ext) {
+    function descargarScript(id, ext) {
       const s = SCRIPTS_DATA.find(x => x.id === id);
       if (!s) return;
       const nombre = s.archivo.replace(/\.txt$/i, '') + '.' + ext;
@@ -1274,116 +1273,146 @@
       URL.revokeObjectURL(url);
     }
 
-
     function escapeHtml(str) {
-      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
     }
 
     document.getElementById('inputClave').addEventListener('keydown', function (event) {
       if (event.key === 'Enter') verificarClave();
     });
 
-const PROYECTO_ID = 'ygpsqwwovhlqmgknczgz';
-const SUPABASE_URL = 'https://' + PROYECTO_ID + '.supabase.co';
-const SUPABASE_ANON_KEY = 'PEGA_AQUI_TU_CLAVE_ANON_COMPLETA';
-const NOMBRE_BUCKET = 'CARPETA PRIVADA';
-let supabaseClient = null;
+    const PROYECTO_ID = 'ygpsqwwovhlqmgknczgz';
+    const SUPABASE_URL = 'https://' + PROYECTO_ID + '.supabase.co';
+    const SUPABASE_ANON_KEY = 'PEGA_AQUI_TU_CLAVE_ANON_COMPLETA';
+    const NOMBRE_BUCKET = 'CARPETA PRIVADA';
+    let supabaseClient = null;
 
-function getSupabase() {
-  if (!supabaseClient && window.supabase) {
-    supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-  }
-  return supabaseClient;
-}
-
-const inputBuscador1984 = document.getElementById('buscadorScripts');
-if (inputBuscador1984) {
-  inputBuscador1984.addEventListener('input', function () {
-    const cajaOculta = document.getElementById('accesoCarpeta1984');
-    if (this.value.trim() === '1984') {
-      cajaOculta.classList.remove('oculto');
-    } else {
-      cajaOculta.classList.add('oculto');
+    function getSupabase() {
+      if (!supabaseClient && window.supabase) {
+        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      }
+      return supabaseClient;
     }
-  });
-}
 
-function abrirCarpetaPrivada2025() {
-  const clave = prompt('🔑 Ingresa la clave de acceso:');
-  if (clave === '2025') {
-    document.getElementById('gestorCarpetaPrivada').classList.remove('oculto');
-    document.getElementById('accesoCarpeta1984').classList.add('oculto');
-    listarArchivosSupabase();
-  } else if (clave !== null) {
-    alert('❌ Clave incorrecta.');
-  }
-}
+    const inputBuscador1984 = document.getElementById('buscadorScripts');
+    if (inputBuscador1984) {
+      inputBuscador1984.addEventListener('input', function () {
+        const cajaOculta = document.getElementById('accesoCarpeta1984');
+        if (this.value.trim() === '1984') {
+          cajaOculta.classList.remove('oculto');
+        } else {
+          cajaOculta.classList.add('oculto');
+        }
+      });
+    }
 
-function cerrarCarpetaPrivada() {
-  document.getElementById('gestorCarpetaPrivada').classList.add('oculto');
-  document.getElementById('buscadorScripts').value = '';
-}
+    function abrirCarpetaPrivada2025() {
+      const clave = prompt('🔑 Ingresa la clave de acceso:');
+      if (clave === '2025') {
+        document.getElementById('gestorCarpetaPrivada').classList.remove('oculto');
+        document.getElementById('accesoCarpeta1984').classList.add('oculto');
+        listarArchivosSupabase();
+      } else if (clave !== null) {
+        alert('❌ Clave incorrecta.');
+      }
+    }
 
-async function listarArchivosSupabase() {
-  const contenedor = document.getElementById('listaArchivosSupabase');
-  const sb = getSupabase();
-  if (!sb) {
-    contenedor.innerHTML = '<p style="color:#ff6464;font-size:13px;">Cargando librería de Supabase, intenta de nuevo en 2 segundos...</p>';
-    return;
-  }
+    function cerrarCarpetaPrivada() {
+      document.getElementById('gestorCarpetaPrivada').classList.add('oculto');
+      document.getElementById('buscadorScripts').value = '';
+    }
 
-  contenedor.innerHTML = '<p style="color:#7dd3fc;font-size:13px;">Cargando archivos...</p>';
+    async function listarArchivosSupabase() {
+      const contenedor = document.getElementById('listaArchivosSupabase');
+      const sb = getSupabase();
+      if (!sb) {
+        contenedor.innerHTML = '<p style="color:#ff6464;font-size:13px;">Cargando librería de Supabase, intenta de nuevo en 2 segundos...</p>';
+        return;
+      }
 
-  const { data, error } = await sb.storage.from(NOMBRE_BUCKET).list('', {
-    sortBy: { column: 'created_at', order: 'desc' }
-  });
+      contenedor.innerHTML = '<p style="color:#7dd3fc;font-size:13px;">Cargando archivos...</p>';
 
-  if (error) {
-    contenedor.innerHTML = `<p style="color:#ff6464;font-size:13px;">Error: ${error.message}</p>`;
-    return;
-  }
+      const { data, error } = await sb.storage.from(NOMBRE_BUCKET).list('', {
+        sortBy: { column: 'created_at', order: 'desc' }
+      });
 
-  const archivosReales = data.filter(f => f.name !== '.emptyFolderPlaceholder');
-  if (archivosReales.length === 0) {
-    contenedor.innerHTML = '<p style="color:#94a3b8;font-size:13px;">La carpeta está vacía.</p>';
-    return;
-  }
+      if (error) {
+        contenedor.innerHTML = `<p style="color:#ff6464;font-size:13px;">Error: ${escapeHtml(error.message)}</p>`;
+        return;
+      }
 
-  contenedor.innerHTML = '';
-  archivosReales.forEach(archivo => {
-    const { data: urlData } = sb.storage.from(NOMBRE_BUCKET).getPublicUrl(archivo.name);
-    const fila = document.createElement('div');
-    fila.style.cssText = 'display:flex; justify-content:space-between; align-items:center; background:#030c19; border:1px solid rgba(0,200,255,0.25); padding:10px 14px; border-radius:8px; gap:10px;';
-    fila.innerHTML = `
-      <span style="color:#e2e8f0; font-size:13px; word-break:break-all;">📄 ${archivo.name}</span>
-      <div style="display:flex; gap:8px; flex-shrink:0;">
-        <a href="${urlData.publicUrl}" target="_blank" rel="noopener noreferrer" class="btn-mini" style="text-decoration:none;">👁️ Ver</a>
-        <button type="button" class="btn-mini" style="border-color:#ff5555; color:#ff6464;" onclick="eliminarArchivoSupabase('${archivo.name}')">🗑️ Eliminar</button>
-      </div>
-    `;
-    contenedor.appendChild(fila);
-  });
-}
+      const archivosReales = data.filter(f => f.name !== '.emptyFolderPlaceholder');
+      if (archivosReales.length === 0) {
+        contenedor.innerHTML = '<p style="color:#94a3b8;font-size:13px;">La carpeta está vacía.</p>';
+        return;
+      }
 
-async function subirArchivoSupabase() {
-  const input = document.getElementById('archivoSubirSupabase');
-  const archivo = input.files[0];
-  if (!archivo) return alert('Selecciona un archivo primero.');
+      contenedor.innerHTML = '';
+      archivosReales.forEach(archivo => {
+        const { data: urlData } = sb.storage.from(NOMBRE_BUCKET).getPublicUrl(archivo.name);
+        const fila = document.createElement('div');
+        fila.style.cssText = 'display:flex; justify-content:space-between; align-items:center; background:#030c19; border:1px solid rgba(0,200,255,0.25); padding:10px 14px; border-radius:8px; gap:10px;';
 
-  const { error } = await getSupabase().storage.from(NOMBRE_BUCKET).upload(archivo.name, archivo, { upsert: true });
-  if (error) return alert('Error al subir: ' + error.message);
+        const nombreSpan = document.createElement('span');
+        nombreSpan.style.cssText = 'color:#e2e8f0; font-size:13px; word-break:break-all;';
+        nombreSpan.textContent = `📄 ${archivo.name}`;
 
-  input.value = '';
-  listarArchivosSupabase();
-}
+        const accionesDiv = document.createElement('div');
+        accionesDiv.style.cssText = 'display:flex; gap:8px; flex-shrink:0;';
 
-async function eliminarArchivoSupabase(nombreArchivo) {
-  if (!confirm(`¿Eliminar "${nombreArchivo}"?`)) return;
-  const { error } = await getSupabase().storage.from(NOMBRE_BUCKET).remove([nombreArchivo]);
-  if (error) return alert('Error al eliminar: ' + error.message);
-  listarArchivosSupabase();
-}
+        const verLink = document.createElement('a');
+        verLink.href = urlData.publicUrl;
+        verLink.target = '_blank';
+        verLink.rel = 'noopener noreferrer';
+        verLink.className = 'btn-mini';
+        verLink.style.textDecoration = 'none';
+        verLink.textContent = '👁️ Ver';
 
-</script>
+        const eliminarBtn = document.createElement('button');
+        eliminarBtn.type = 'button';
+        eliminarBtn.className = 'btn-mini';
+        eliminarBtn.style.borderColor = '#ff5555';
+        eliminarBtn.style.color = '#ff6464';
+        eliminarBtn.textContent = '🗑️ Eliminar';
+        eliminarBtn.addEventListener('click', () => eliminarArchivoSupabase(archivo.name));
+
+        accionesDiv.appendChild(verLink);
+        accionesDiv.appendChild(eliminarBtn);
+        fila.appendChild(nombreSpan);
+        fila.appendChild(accionesDiv);
+        contenedor.appendChild(fila);
+      });
+    }
+
+    async function subirArchivoSupabase() {
+      const input = document.getElementById('archivoSubirSupabase');
+      const archivo = input.files[0];
+      if (!archivo) return alert('Selecciona un archivo primero.');
+
+      const sb = getSupabase();
+      if (!sb) return alert('La librería de Supabase aún no ha cargado.');
+
+      const { error } = await sb.storage.from(NOMBRE_BUCKET).upload(archivo.name, archivo, { upsert: true });
+      if (error) return alert('Error al subir: ' + error.message);
+
+      input.value = '';
+      listarArchivosSupabase();
+    }
+
+    async function eliminarArchivoSupabase(nombreArchivo) {
+      if (!confirm(`¿Eliminar "${nombreArchivo}"?`)) return;
+
+      const sb = getSupabase();
+      if (!sb) return alert('La librería de Supabase aún no ha cargado.');
+
+      const { error } = await sb.storage.from(NOMBRE_BUCKET).remove([nombreArchivo]);
+      if (error) return alert('Error al eliminar: ' + error.message);
+      listarArchivosSupabase();
+    }
+  </script>
 </body>
 </html>
