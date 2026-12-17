@@ -1285,17 +1285,231 @@
       if (event.key === 'Enter') verificarClave();
     });
 
-    const PROYECTO_ID = 'ygpsqwwovhlqmgknczgz';
+const PROYECTO_ID = 'ygpsqwwovhlqmgknczgz';
     const SUPABASE_URL = 'https://' + PROYECTO_ID + '.supabase.co';
-   const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlncHNxd3dvdmhscW1na25jemd6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjQ0ODIsImV4cCI6MjExMjk0MDQ4Mn0.OIJ35d239yDBHTicnC5GYnHJner9d8V0qlTjIvC7ZSM';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlncHNxd3dvdmhscW1na25jemd6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjQ0ODIsImV4cCI6MjExMjk0MDQ4Mn0.OIJ35d239yDBHTicnC5GYnHJner9d8V0qlTjIvC7ZSM';
     const NOMBRE_BUCKET = 'carpeta privada';
     let supabaseClient = null;
+    let rutaActualPartes = [];
 
     function getSupabase() {
       if (!supabaseClient && window.supabase) {
         supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
       }
       return supabaseClient;
+    }
+
+    function obtenerPrefijoCarpeta() {
+      return rutaActualPartes.length ? rutaActualPartes.join('/') + '/' : '';
+    }
+
+    function limpiarNombreSegmento(nombre) {
+      return nombre.trim().replace(/[\\/]+/g, '-');
+    }
+
+    function escaparTexto(texto) {
+      return String(texto)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderRutaSupabase() {
+      const cont = document.getElementById('rutaActualSupabase');
+      if (!cont) return;
+      cont.innerHTML = '';
+
+      const raizBtn = document.createElement('button');
+      raizBtn.type = 'button';
+      raizBtn.className = 'btn-mini';
+      raizBtn.textContent = '🏠 Inicio';
+      raizBtn.addEventListener('click', () => navegarCarpetaSupabase([]));
+      cont.appendChild(raizBtn);
+
+      rutaActualPartes.forEach((parte, idx) => {
+        const sep = document.createElement('span');
+        sep.textContent = '/';
+        cont.appendChild(sep);
+
+        const pasoBtn = document.createElement('button');
+        pasoBtn.type = 'button';
+        pasoBtn.className = 'btn-mini';
+        pasoBtn.textContent = parte;
+        pasoBtn.addEventListener('click', () => navegarCarpetaSupabase(rutaActualPartes.slice(0, idx + 1)));
+        cont.appendChild(pasoBtn);
+      });
+    }
+
+    function navegarCarpetaSupabase(nuevaRuta) {
+      rutaActualPartes = nuevaRuta;
+      cerrarVisorImagen();
+      listarArchivosSupabase();
+    }
+
+    function esImagen(nombre) {
+      return /\.(png|jpe?g|gif|webp|bmp|svg|avif)$/i.test(nombre);
+    }
+
+    function verArchivoSupabase(nombreArchivo, urlPublica) {
+      const visor = document.getElementById('visorImagenSupabase');
+      const titulo = document.getElementById('tituloVisorSupabase');
+      const img = document.getElementById('imgVisorSupabase');
+      const frame = document.getElementById('frameVisorSupabase');
+
+      titulo.textContent = `${esImagen(nombreArchivo) ? '🖼️' : '📄'} ${nombreArchivo}`;
+
+      if (esImagen(nombreArchivo)) {
+        if (frame) {
+          frame.classList.add('oculto');
+          frame.src = '';
+        }
+        if (img) {
+          img.src = urlPublica;
+          img.classList.remove('oculto');
+        }
+      } else {
+        if (img) {
+          img.classList.add('oculto');
+          img.src = '';
+        }
+        if (frame) {
+          frame.src = urlPublica;
+          frame.classList.remove('oculto');
+        }
+      }
+
+      visor.classList.remove('oculto');
+      visor.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function cerrarVisorImagen() {
+      const visor = document.getElementById('visorImagenSupabase');
+      const img = document.getElementById('imgVisorSupabase');
+      const frame = document.getElementById('frameVisorSupabase');
+      if (visor) visor.classList.add('oculto');
+      if (img) {
+        img.classList.add('oculto');
+        img.src = '';
+      }
+      if (frame) {
+        frame.classList.add('oculto');
+        frame.src = '';
+      }
+    }
+
+    async function crearSubcarpetaSupabase() {
+      const nombreRaw = prompt('📁 Nombre de la nueva carpeta (o subcarpeta):');
+      if (!nombreRaw) return;
+      const nombreCarpeta = limpiarNombreSegmento(nombreRaw);
+      if (!nombreCarpeta) return alert('Nombre de carpeta no válido.');
+
+      const sb = getSupabase();
+      if (!sb) return alert('La librería de Supabase aún no ha cargado.');
+
+      const rutaMarcador = obtenerPrefijoCarpeta() + nombreCarpeta + '/.keep';
+      const marcador = new Blob([''], { type: 'text/plain' });
+      const { error } = await sb.storage.from(NOMBRE_BUCKET).upload(rutaMarcador, marcador, { upsert: true });
+      if (error) return alert('Error al crear carpeta: ' + error.message);
+
+      listarArchivosSupabase();
+    }
+
+    async function listarTodosArchivosRecursivos(prefijo) {
+      const sb = getSupabase();
+      let archivosEncontrados = [];
+
+      const { data, error } = await sb.storage.from(NOMBRE_BUCKET).list(prefijo, { limit: 1000 });
+      if (error) throw error;
+
+      for (const item of (data || [])) {
+        if (item.name === '.emptyFolderPlaceholder') continue;
+        const rutaItem = prefijo + item.name;
+        if (item.id === null) {
+          const subArchivos = await listarTodosArchivosRecursivos(rutaItem + '/');
+          archivosEncontrados = archivosEncontrados.concat(subArchivos);
+        } else if (item.name !== '.keep') {
+          archivosEncontrados.push(rutaItem);
+        }
+      }
+
+      return archivosEncontrados;
+    }
+
+    async function renombrarCarpetaSupabase(nombreActual) {
+      const nuevoRaw = prompt('✏️ Nuevo nombre para la carpeta:', nombreActual);
+      if (!nuevoRaw) return;
+      const nuevoNombre = limpiarNombreSegmento(nuevoRaw);
+      if (!nuevoNombre || nuevoNombre === nombreActual) return;
+
+      const sb = getSupabase();
+      if (!sb) return alert('La librería de Supabase aún no ha cargado.');
+
+      const prefijoBase = obtenerPrefijoCarpeta();
+      const origenCarpeta = prefijoBase + nombreActual + '/';
+      const destinoCarpeta = prefijoBase + nuevoNombre + '/';
+
+      try {
+        const rutas = await listarTodosArchivosRecursivos(origenCarpeta);
+        if (rutas.length === 0) {
+          const marcador = new Blob([''], { type: 'text/plain' });
+          const { error: errCreate } = await sb.storage.from(NOMBRE_BUCKET).upload(destinoCarpeta + '.keep', marcador, { upsert: true });
+          if (errCreate) throw errCreate;
+          await sb.storage.from(NOMBRE_BUCKET).remove([origenCarpeta + '.keep']);
+        } else {
+          for (const rutaOrigen of rutas) {
+            const rutaDestino = destinoCarpeta + rutaOrigen.slice(origenCarpeta.length);
+            const { error: errCopy } = await sb.storage.from(NOMBRE_BUCKET).copy(rutaOrigen, rutaDestino);
+            if (errCopy) throw errCopy;
+          }
+          await sb.storage.from(NOMBRE_BUCKET).remove(rutas);
+          await sb.storage.from(NOMBRE_BUCKET).remove([origenCarpeta + '.keep']);
+        }
+        listarArchivosSupabase();
+      } catch (err) {
+        alert('Error al renombrar carpeta: ' + (err.message || err));
+      }
+    }
+
+    async function renombrarArchivoSupabase(nombreActual) {
+      const nuevoRaw = prompt('✏️ Nuevo nombre para el archivo:', nombreActual);
+      if (!nuevoRaw) return;
+      const nuevoNombre = limpiarNombreSegmento(nuevoRaw);
+      if (!nuevoNombre || nuevoNombre === nombreActual) return;
+
+      const sb = getSupabase();
+      if (!sb) return alert('La librería de Supabase aún no ha cargado.');
+
+      const prefijo = obtenerPrefijoCarpeta();
+      const origen = prefijo + nombreActual;
+      const destino = prefijo + nuevoNombre;
+
+      const { error: errCopy } = await sb.storage.from(NOMBRE_BUCKET).copy(origen, destino);
+      if (errCopy) return alert('Error al renombrar archivo: ' + errCopy.message);
+
+      const { error: errDel } = await sb.storage.from(NOMBRE_BUCKET).remove([origen]);
+      if (errDel) return alert('Se copió con el nuevo nombre pero no se pudo borrar el anterior: ' + errDel.message);
+
+      cerrarVisorImagen();
+      listarArchivosSupabase();
+    }
+
+    async function eliminarCarpetaSupabase(nombreCarpeta) {
+      if (!confirm(`¿Eliminar la carpeta "${nombreCarpeta}" y todo su contenido?`)) return;
+      const sb = getSupabase();
+      if (!sb) return alert('La librería de Supabase aún no ha cargado.');
+
+      const rutaCarpeta = obtenerPrefijoCarpeta() + nombreCarpeta + '/';
+      try {
+        const rutas = await listarTodosArchivosRecursivos(rutaCarpeta);
+        const paraBorrar = rutas.concat([rutaCarpeta + '.keep']);
+        const { error } = await sb.storage.from(NOMBRE_BUCKET).remove(paraBorrar);
+        if (error) throw error;
+        cerrarVisorImagen();
+        listarArchivosSupabase();
+      } catch (err) {
+        alert('Error al eliminar carpeta: ' + (err.message || err));
+      }
     }
 
     const inputBuscador1984 = document.getElementById('buscadorScripts');
@@ -1313,6 +1527,7 @@
     function abrirCarpetaPrivada2025() {
       const clave = prompt('🔑 Ingresa la clave de acceso:');
       if (clave === '2025') {
+        rutaActualPartes = [];
         document.getElementById('gestorCarpetaPrivada').classList.remove('oculto');
         document.getElementById('accesoCarpeta1984').classList.add('oculto');
         listarArchivosSupabase();
@@ -1322,11 +1537,13 @@
     }
 
     function cerrarCarpetaPrivada() {
+      cerrarVisorImagen();
       document.getElementById('gestorCarpetaPrivada').classList.add('oculto');
       document.getElementById('buscadorScripts').value = '';
     }
 
     async function listarArchivosSupabase() {
+      renderRutaSupabase();
       const contenedor = document.getElementById('listaArchivosSupabase');
       const sb = getSupabase();
       if (!sb) {
@@ -1334,43 +1551,95 @@
         return;
       }
 
-      contenedor.innerHTML = '<p style="color:#7dd3fc;font-size:13px;">Cargando archivos...</p>';
+      contenedor.innerHTML = '<p style="color:#7dd3fc;font-size:13px;">Cargando elementos...</p>';
 
-      const { data, error } = await sb.storage.from(NOMBRE_BUCKET).list('', {
-        sortBy: { column: 'created_at', order: 'desc' }
+      const prefijo = obtenerPrefijoCarpeta();
+      const { data, error } = await sb.storage.from(NOMBRE_BUCKET).list(prefijo, {
+        limit: 1000,
+        sortBy: { column: 'name', order: 'asc' }
       });
 
       if (error) {
-        contenedor.innerHTML = `<p style="color:#ff6464;font-size:13px;">Error: ${escapeHtml(error.message)}</p>`;
+        contenedor.innerHTML = `<p style="color:#ff6464;font-size:13px;">Error: ${escaparTexto(error.message)}</p>`;
         return;
       }
 
-      const archivosReales = data.filter(f => f.name !== '.emptyFolderPlaceholder');
-      if (archivosReales.length === 0) {
-        contenedor.innerHTML = '<p style="color:#94a3b8;font-size:13px;">La carpeta está vacía.</p>';
+      const carpetas = (data || []).filter(f => f.id === null && f.name !== '.emptyFolderPlaceholder');
+      const archivos = (data || []).filter(f => f.id !== null && f.name !== '.emptyFolderPlaceholder' && f.name !== '.keep');
+
+      if (carpetas.length === 0 && archivos.length === 0) {
+        contenedor.innerHTML = '<p style="color:#94a3b8;font-size:13px;">Esta carpeta está vacía.</p>';
         return;
       }
 
       contenedor.innerHTML = '';
-      archivosReales.forEach(archivo => {
-        const { data: urlData } = sb.storage.from(NOMBRE_BUCKET).getPublicUrl(archivo.name);
-        const fila = document.createElement('div');
-        fila.style.cssText = 'display:flex; justify-content:space-between; align-items:center; background:#030c19; border:1px solid rgba(0,200,255,0.25); padding:10px 14px; border-radius:8px; gap:10px;';
 
-        const nombreSpan = document.createElement('span');
-        nombreSpan.style.cssText = 'color:#e2e8f0; font-size:13px; word-break:break-all;';
-        nombreSpan.textContent = `📄 ${archivo.name}`;
+      carpetas.forEach(carpeta => {
+        const fila = document.createElement('div');
+        fila.style.cssText = 'display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; background:#030f22; border:1px solid rgba(0,234,255,0.35); padding:10px 14px; border-radius:8px; gap:10px;';
+
+        const abrirBtn = document.createElement('button');
+        abrirBtn.type = 'button';
+        abrirBtn.style.cssText = 'background:transparent; border:none; color:#00eaff; font-weight:bold; font-size:13px; cursor:pointer; text-align:left; padding:0; word-break:break-all;';
+        abrirBtn.textContent = `📁 ${carpeta.name}`;
+        abrirBtn.addEventListener('click', () => navegarCarpetaSupabase(rutaActualPartes.concat(carpeta.name)));
 
         const accionesDiv = document.createElement('div');
-        accionesDiv.style.cssText = 'display:flex; gap:8px; flex-shrink:0;';
+        accionesDiv.style.cssText = 'display:flex; gap:6px; flex-wrap:wrap; flex-shrink:0;';
 
-        const verLink = document.createElement('a');
-        verLink.href = urlData.publicUrl;
-        verLink.target = '_blank';
-        verLink.rel = 'noopener noreferrer';
-        verLink.className = 'btn-mini';
-        verLink.style.textDecoration = 'none';
-        verLink.textContent = '👁️ Ver';
+        const entrarBtn = document.createElement('button');
+        entrarBtn.type = 'button';
+        entrarBtn.className = 'btn-mini';
+        entrarBtn.textContent = '📂 Abrir';
+        entrarBtn.addEventListener('click', () => navegarCarpetaSupabase(rutaActualPartes.concat(carpeta.name)));
+
+        const renombrarBtn = document.createElement('button');
+        renombrarBtn.type = 'button';
+        renombrarBtn.className = 'btn-mini';
+        renombrarBtn.textContent = '✏️ Renombrar';
+        renombrarBtn.addEventListener('click', () => renombrarCarpetaSupabase(carpeta.name));
+
+        const eliminarBtn = document.createElement('button');
+        eliminarBtn.type = 'button';
+        eliminarBtn.className = 'btn-mini';
+        eliminarBtn.style.borderColor = '#ff5555';
+        eliminarBtn.style.color = '#ff6464';
+        eliminarBtn.textContent = '🗑️ Eliminar';
+        eliminarBtn.addEventListener('click', () => eliminarCarpetaSupabase(carpeta.name));
+
+        accionesDiv.appendChild(entrarBtn);
+        accionesDiv.appendChild(renombrarBtn);
+        accionesDiv.appendChild(eliminarBtn);
+        fila.appendChild(abrirBtn);
+        fila.appendChild(accionesDiv);
+        contenedor.appendChild(fila);
+      });
+
+      archivos.forEach(archivo => {
+        const rutaCompleta = prefijo + archivo.name;
+        const { data: urlData } = sb.storage.from(NOMBRE_BUCKET).getPublicUrl(rutaCompleta);
+        const fila = document.createElement('div');
+        fila.style.cssText = 'display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; background:#030c19; border:1px solid rgba(0,200,255,0.25); padding:10px 14px; border-radius:8px; gap:10px;';
+
+        const nombreSpan = document.createElement('span');
+        nombreSpan.style.cssText = 'color:#e2e8f0; font-size:13px; word-break:break-all; cursor:pointer;';
+        nombreSpan.textContent = `${esImagen(archivo.name) ? '🖼️' : '📄'} ${archivo.name}`;
+        nombreSpan.addEventListener('click', () => verArchivoSupabase(archivo.name, urlData.publicUrl));
+
+        const accionesDiv = document.createElement('div');
+        accionesDiv.style.cssText = 'display:flex; gap:6px; flex-wrap:wrap; flex-shrink:0;';
+
+        const verBtn = document.createElement('button');
+        verBtn.type = 'button';
+        verBtn.className = 'btn-mini';
+        verBtn.textContent = '👁️ Ver';
+        verBtn.addEventListener('click', () => verArchivoSupabase(archivo.name, urlData.publicUrl));
+
+        const renombrarBtn = document.createElement('button');
+        renombrarBtn.type = 'button';
+        renombrarBtn.className = 'btn-mini';
+        renombrarBtn.textContent = '✏️ Renombrar';
+        renombrarBtn.addEventListener('click', () => renombrarArchivoSupabase(archivo.name));
 
         const eliminarBtn = document.createElement('button');
         eliminarBtn.type = 'button';
@@ -1380,7 +1649,8 @@
         eliminarBtn.textContent = '🗑️ Eliminar';
         eliminarBtn.addEventListener('click', () => eliminarArchivoSupabase(archivo.name));
 
-        accionesDiv.appendChild(verLink);
+        accionesDiv.appendChild(verBtn);
+        accionesDiv.appendChild(renombrarBtn);
         accionesDiv.appendChild(eliminarBtn);
         fila.appendChild(nombreSpan);
         fila.appendChild(accionesDiv);
@@ -1396,7 +1666,8 @@
       const sb = getSupabase();
       if (!sb) return alert('La librería de Supabase aún no ha cargado.');
 
-      const { error } = await sb.storage.from(NOMBRE_BUCKET).upload(archivo.name, archivo, { upsert: true });
+      const rutaDestino = obtenerPrefijoCarpeta() + archivo.name;
+      const { error } = await sb.storage.from(NOMBRE_BUCKET).upload(rutaDestino, archivo, { upsert: true });
       if (error) return alert('Error al subir: ' + error.message);
 
       input.value = '';
@@ -1409,10 +1680,10 @@
       const sb = getSupabase();
       if (!sb) return alert('La librería de Supabase aún no ha cargado.');
 
-      const { error } = await sb.storage.from(NOMBRE_BUCKET).remove([nombreArchivo]);
+      const rutaDestino = obtenerPrefijoCarpeta() + nombreArchivo;
+      const { error } = await sb.storage.from(NOMBRE_BUCKET).remove([rutaDestino]);
       if (error) return alert('Error al eliminar: ' + error.message);
+      cerrarVisorImagen();
       listarArchivosSupabase();
     }
   </script>
-</body>
-</html>
