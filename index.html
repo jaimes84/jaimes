@@ -1291,12 +1291,24 @@ const PROYECTO_ID = 'ygpsqwwovhlqmgknczgz';
     const NOMBRE_BUCKET = 'carpeta privada';
     let supabaseClient = null;
     let rutaActualPartes = [];
+    let itemMenuActual = null;
+    const cacheUrlsPublicas = new Map();
 
     function getSupabase() {
       if (!supabaseClient && window.supabase) {
         supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
       }
       return supabaseClient;
+    }
+
+    function obtenerUrlRapida(rutaCompleta) {
+      if (cacheUrlsPublicas.has(rutaCompleta)) {
+        return cacheUrlsPublicas.get(rutaCompleta);
+      }
+      const sb = getSupabase();
+      const { data } = sb.storage.from(NOMBRE_BUCKET).getPublicUrl(rutaCompleta);
+      cacheUrlsPublicas.set(rutaCompleta, data.publicUrl);
+      return data.publicUrl;
     }
 
     function obtenerPrefijoCarpeta() {
@@ -1307,13 +1319,65 @@ const PROYECTO_ID = 'ygpsqwwovhlqmgknczgz';
       return nombre.trim().replace(/[\\/]+/g, '-');
     }
 
-    function escaparTexto(texto) {
-      return String(texto)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+    function ocultarMenuContexto() {
+      const menu = document.getElementById('menuAccionSupabase');
+      if (menu) menu.classList.add('oculto');
+      itemMenuActual = null;
     }
+
+    document.addEventListener('click', function (e) {
+      const menu = document.getElementById('menuAccionSupabase');
+      if (menu && !menu.contains(e.target)) {
+        ocultarMenuContexto();
+      }
+    });
+
+    function mostrarMenuContexto(e, payload) {
+      e.preventDefault();
+      e.stopPropagation();
+      const menu = document.getElementById('menuAccionSupabase');
+      if (!menu) return;
+      itemMenuActual = payload;
+
+      const x = Math.min(e.clientX, window.innerWidth - 170);
+      const y = Math.min(e.clientY, window.innerHeight - 120);
+      menu.style.left = Math.max(8, x) + 'px';
+      menu.style.top = Math.max(8, y) + 'px';
+      menu.classList.remove('oculto');
+    }
+
+    document.getElementById('btnMenuVer')?.addEventListener('click', function () {
+      if (!itemMenuActual) return;
+      const actual = itemMenuActual;
+      ocultarMenuContexto();
+      if (actual.tipo === 'carpeta') {
+        navegarCarpetaSupabase(rutaActualPartes.concat(actual.nombre));
+      } else {
+        verArchivoSupabase(actual.nombre, actual.url);
+      }
+    });
+
+    document.getElementById('btnMenuRenombrar')?.addEventListener('click', function () {
+      if (!itemMenuActual) return;
+      const actual = itemMenuActual;
+      ocultarMenuContexto();
+      if (actual.tipo === 'carpeta') {
+        renombrarCarpetaSupabase(actual.nombre);
+      } else {
+        renombrarArchivoSupabase(actual.nombre);
+      }
+    });
+
+    document.getElementById('btnMenuEliminar')?.addEventListener('click', function () {
+      if (!itemMenuActual) return;
+      const actual = itemMenuActual;
+      ocultarMenuContexto();
+      if (actual.tipo === 'carpeta') {
+        eliminarCarpetaSupabase(actual.nombre);
+      } else {
+        eliminarArchivoSupabase(actual.nombre);
+      }
+    });
 
     function renderRutaSupabase() {
       const cont = document.getElementById('rutaActualSupabase');
@@ -1342,6 +1406,7 @@ const PROYECTO_ID = 'ygpsqwwovhlqmgknczgz';
     }
 
     function navegarCarpetaSupabase(nuevaRuta) {
+      ocultarMenuContexto();
       rutaActualPartes = nuevaRuta;
       cerrarVisorImagen();
       listarArchivosSupabase();
@@ -1349,6 +1414,14 @@ const PROYECTO_ID = 'ygpsqwwovhlqmgknczgz';
 
     function esImagen(nombre) {
       return /\.(png|jpe?g|gif|webp|bmp|svg|avif)$/i.test(nombre);
+    }
+
+    function obtenerEtiquetaTipo(nombre) {
+      const ext = (nombre.split('.').pop() || '').toLowerCase();
+      if (ext === 'pdf') return { badge: 'PDF', color: '#ef4444' };
+      if (ext === 'doc' || ext === 'docx') return { badge: 'W', color: '#2563eb' };
+      if (ext === 'xls' || ext === 'xlsx' || ext === 'csv') return { badge: 'XLS', color: '#16a34a' };
+      return { badge: (ext || 'FILE').toUpperCase().slice(0, 4), color: '#0284c7' };
     }
 
     function verArchivoSupabase(nombreArchivo, urlPublica) {
@@ -1365,8 +1438,10 @@ const PROYECTO_ID = 'ygpsqwwovhlqmgknczgz';
           frame.src = '';
         }
         if (img) {
-          img.src = urlPublica;
           img.classList.remove('oculto');
+          if (img.src !== urlPublica) {
+            img.src = urlPublica;
+          }
         }
       } else {
         if (img) {
@@ -1465,6 +1540,7 @@ const PROYECTO_ID = 'ygpsqwwovhlqmgknczgz';
           await sb.storage.from(NOMBRE_BUCKET).remove(rutas);
           await sb.storage.from(NOMBRE_BUCKET).remove([origenCarpeta + '.keep']);
         }
+        cacheUrlsPublicas.clear();
         listarArchivosSupabase();
       } catch (err) {
         alert('Error al renombrar carpeta: ' + (err.message || err));
@@ -1490,6 +1566,7 @@ const PROYECTO_ID = 'ygpsqwwovhlqmgknczgz';
       const { error: errDel } = await sb.storage.from(NOMBRE_BUCKET).remove([origen]);
       if (errDel) return alert('Se copió con el nuevo nombre pero no se pudo borrar el anterior: ' + errDel.message);
 
+      cacheUrlsPublicas.delete(origen);
       cerrarVisorImagen();
       listarArchivosSupabase();
     }
@@ -1505,6 +1582,7 @@ const PROYECTO_ID = 'ygpsqwwovhlqmgknczgz';
         const paraBorrar = rutas.concat([rutaCarpeta + '.keep']);
         const { error } = await sb.storage.from(NOMBRE_BUCKET).remove(paraBorrar);
         if (error) throw error;
+        cacheUrlsPublicas.clear();
         cerrarVisorImagen();
         listarArchivosSupabase();
       } catch (err) {
@@ -1537,12 +1615,14 @@ const PROYECTO_ID = 'ygpsqwwovhlqmgknczgz';
     }
 
     function cerrarCarpetaPrivada() {
+      ocultarMenuContexto();
       cerrarVisorImagen();
       document.getElementById('gestorCarpetaPrivada').classList.add('oculto');
       document.getElementById('buscadorScripts').value = '';
     }
 
     async function listarArchivosSupabase() {
+      ocultarMenuContexto();
       renderRutaSupabase();
       const contenedor = document.getElementById('listaArchivosSupabase');
       const sb = getSupabase();
@@ -1560,7 +1640,7 @@ const PROYECTO_ID = 'ygpsqwwovhlqmgknczgz';
       });
 
       if (error) {
-        contenedor.innerHTML = `<p style="color:#ff6464;font-size:13px;">Error: ${escaparTexto(error.message)}</p>`;
+        contenedor.innerHTML = `<p style="color:#ff6464;font-size:13px;">Error: ${escapeHtml(error.message)}</p>`;
         return;
       }
 
@@ -1575,86 +1655,78 @@ const PROYECTO_ID = 'ygpsqwwovhlqmgknczgz';
       contenedor.innerHTML = '';
 
       carpetas.forEach(carpeta => {
-        const fila = document.createElement('div');
-        fila.style.cssText = 'display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; background:#030f22; border:1px solid rgba(0,234,255,0.35); padding:10px 14px; border-radius:8px; gap:10px;';
+        const tarjeta = document.createElement('div');
+        tarjeta.style.cssText = 'position:relative; display:flex; flex-direction:column; align-items:center; text-align:center; background:#040e1d; border:1px solid rgba(0,234,255,0.25); border-radius:10px; padding:12px 8px; cursor:pointer; transition:transform 0.12s ease, border-color 0.12s ease;';
+        tarjeta.addEventListener('mouseenter', () => {
+          tarjeta.style.borderColor = '#00eaff';
+          tarjeta.style.transform = 'translateY(-2px)';
+        });
+        tarjeta.addEventListener('mouseleave', () => {
+          tarjeta.style.borderColor = 'rgba(0,234,255,0.25)';
+          tarjeta.style.transform = 'translateY(0)';
+        });
 
-        const abrirBtn = document.createElement('button');
-        abrirBtn.type = 'button';
-        abrirBtn.style.cssText = 'background:transparent; border:none; color:#00eaff; font-weight:bold; font-size:13px; cursor:pointer; text-align:left; padding:0; word-break:break-all;';
-        abrirBtn.textContent = `📁 ${carpeta.name}`;
-        abrirBtn.addEventListener('click', () => navegarCarpetaSupabase(rutaActualPartes.concat(carpeta.name)));
+        tarjeta.addEventListener('click', () => navegarCarpetaSupabase(rutaActualPartes.concat(carpeta.name)));
+        tarjeta.addEventListener('contextmenu', (e) => mostrarMenuContexto(e, { tipo: 'carpeta', nombre: carpeta.name }));
 
-        const accionesDiv = document.createElement('div');
-        accionesDiv.style.cssText = 'display:flex; gap:6px; flex-wrap:wrap; flex-shrink:0;';
+        const iconoCarpeta = document.createElement('div');
+        iconoCarpeta.style.cssText = 'width:76px; height:58px; border-radius:8px; background:linear-gradient(180deg, #fbbf24 0%, #d97706 100%); box-shadow:0 4px 10px rgba(0,0,0,0.45); display:flex; align-items:center; justify-content:center; font-size:26px; margin-bottom:8px;';
+        iconoCarpeta.textContent = '📁';
 
-        const entrarBtn = document.createElement('button');
-        entrarBtn.type = 'button';
-        entrarBtn.className = 'btn-mini';
-        entrarBtn.textContent = '📂 Abrir';
-        entrarBtn.addEventListener('click', () => navegarCarpetaSupabase(rutaActualPartes.concat(carpeta.name)));
+        const nombreLbl = document.createElement('div');
+        nombreLbl.style.cssText = 'color:#f1f5f9; font-size:12px; font-weight:600; word-break:break-word; line-height:1.25; max-width:100%;';
+        nombreLbl.textContent = carpeta.name;
 
-        const renombrarBtn = document.createElement('button');
-        renombrarBtn.type = 'button';
-        renombrarBtn.className = 'btn-mini';
-        renombrarBtn.textContent = '✏️ Renombrar';
-        renombrarBtn.addEventListener('click', () => renombrarCarpetaSupabase(carpeta.name));
-
-        const eliminarBtn = document.createElement('button');
-        eliminarBtn.type = 'button';
-        eliminarBtn.className = 'btn-mini';
-        eliminarBtn.style.borderColor = '#ff5555';
-        eliminarBtn.style.color = '#ff6464';
-        eliminarBtn.textContent = '🗑️ Eliminar';
-        eliminarBtn.addEventListener('click', () => eliminarCarpetaSupabase(carpeta.name));
-
-        accionesDiv.appendChild(entrarBtn);
-        accionesDiv.appendChild(renombrarBtn);
-        accionesDiv.appendChild(eliminarBtn);
-        fila.appendChild(abrirBtn);
-        fila.appendChild(accionesDiv);
-        contenedor.appendChild(fila);
+        tarjeta.appendChild(iconoCarpeta);
+        tarjeta.appendChild(nombreLbl);
+        contenedor.appendChild(tarjeta);
       });
 
       archivos.forEach(archivo => {
         const rutaCompleta = prefijo + archivo.name;
-        const { data: urlData } = sb.storage.from(NOMBRE_BUCKET).getPublicUrl(rutaCompleta);
-        const fila = document.createElement('div');
-        fila.style.cssText = 'display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; background:#030c19; border:1px solid rgba(0,200,255,0.25); padding:10px 14px; border-radius:8px; gap:10px;';
+        const urlPublica = obtenerUrlRapida(rutaCompleta);
+        const esImg = esImagen(archivo.name);
 
-        const nombreSpan = document.createElement('span');
-        nombreSpan.style.cssText = 'color:#e2e8f0; font-size:13px; word-break:break-all; cursor:pointer;';
-        nombreSpan.textContent = `${esImagen(archivo.name) ? '🖼️' : '📄'} ${archivo.name}`;
-        nombreSpan.addEventListener('click', () => verArchivoSupabase(archivo.name, urlData.publicUrl));
+        const tarjeta = document.createElement('div');
+        tarjeta.style.cssText = 'position:relative; display:flex; flex-direction:column; align-items:center; text-align:center; background:#040e1d; border:1px solid rgba(0,200,255,0.22); border-radius:10px; padding:10px 8px; cursor:pointer; transition:transform 0.12s ease, border-color 0.12s ease;';
+        tarjeta.addEventListener('mouseenter', () => {
+          tarjeta.style.borderColor = '#00eaff';
+          tarjeta.style.transform = 'translateY(-2px)';
+        });
+        tarjeta.addEventListener('mouseleave', () => {
+          tarjeta.style.borderColor = 'rgba(0,200,255,0.22)';
+          tarjeta.style.transform = 'translateY(0)';
+        });
 
-        const accionesDiv = document.createElement('div');
-        accionesDiv.style.cssText = 'display:flex; gap:6px; flex-wrap:wrap; flex-shrink:0;';
+        tarjeta.addEventListener('click', () => verArchivoSupabase(archivo.name, urlPublica));
+        tarjeta.addEventListener('contextmenu', (e) => mostrarMenuContexto(e, { tipo: 'archivo', nombre: archivo.name, url: urlPublica }));
 
-        const verBtn = document.createElement('button');
-        verBtn.type = 'button';
-        verBtn.className = 'btn-mini';
-        verBtn.textContent = '👁️ Ver';
-        verBtn.addEventListener('click', () => verArchivoSupabase(archivo.name, urlData.publicUrl));
+        const cajaVista = document.createElement('div');
+        cajaVista.style.cssText = 'width:100%; height:105px; border-radius:8px; overflow:hidden; background:#091526; display:flex; align-items:center; justify-content:center; margin-bottom:8px;';
 
-        const renombrarBtn = document.createElement('button');
-        renombrarBtn.type = 'button';
-        renombrarBtn.className = 'btn-mini';
-        renombrarBtn.textContent = '✏️ Renombrar';
-        renombrarBtn.addEventListener('click', () => renombrarArchivoSupabase(archivo.name));
+        if (esImg) {
+          const miniatura = document.createElement('img');
+          miniatura.src = urlPublica;
+          miniatura.alt = archivo.name;
+          miniatura.loading = 'eager';
+          miniatura.decoding = 'async';
+          miniatura.style.cssText = 'width:100%; height:100%; object-fit:cover;';
+          cajaVista.appendChild(miniatura);
+        } else {
+          const infoDoc = obtenerEtiquetaTipo(archivo.name);
+          const badge = document.createElement('div');
+          badge.style.cssText = `background:${infoDoc.color}; color:#ffffff; font-weight:700; font-size:14px; padding:12px 16px; border-radius:8px; letter-spacing:0.5px;`;
+          badge.textContent = infoDoc.badge;
+          cajaVista.appendChild(badge);
+        }
 
-        const eliminarBtn = document.createElement('button');
-        eliminarBtn.type = 'button';
-        eliminarBtn.className = 'btn-mini';
-        eliminarBtn.style.borderColor = '#ff5555';
-        eliminarBtn.style.color = '#ff6464';
-        eliminarBtn.textContent = '🗑️ Eliminar';
-        eliminarBtn.addEventListener('click', () => eliminarArchivoSupabase(archivo.name));
+        const nombreLbl = document.createElement('div');
+        nombreLbl.style.cssText = 'color:#e2e8f0; font-size:12px; word-break:break-word; line-height:1.25; max-width:100%;';
+        nombreLbl.textContent = archivo.name;
 
-        accionesDiv.appendChild(verBtn);
-        accionesDiv.appendChild(renombrarBtn);
-        accionesDiv.appendChild(eliminarBtn);
-        fila.appendChild(nombreSpan);
-        fila.appendChild(accionesDiv);
-        contenedor.appendChild(fila);
+        tarjeta.appendChild(cajaVista);
+        tarjeta.appendChild(nombreLbl);
+        contenedor.appendChild(tarjeta);
       });
     }
 
@@ -1670,6 +1742,7 @@ const PROYECTO_ID = 'ygpsqwwovhlqmgknczgz';
       const { error } = await sb.storage.from(NOMBRE_BUCKET).upload(rutaDestino, archivo, { upsert: true });
       if (error) return alert('Error al subir: ' + error.message);
 
+      cacheUrlsPublicas.delete(rutaDestino);
       input.value = '';
       listarArchivosSupabase();
     }
@@ -1683,7 +1756,38 @@ const PROYECTO_ID = 'ygpsqwwovhlqmgknczgz';
       const rutaDestino = obtenerPrefijoCarpeta() + nombreArchivo;
       const { error } = await sb.storage.from(NOMBRE_BUCKET).remove([rutaDestino]);
       if (error) return alert('Error al eliminar: ' + error.message);
+      cacheUrlsPublicas.delete(rutaDestino);
       cerrarVisorImagen();
       listarArchivosSupabase();
     }
   </script>
+</body>
+</html>
+
+    function abrirCarpetaPrivada2025() {
+      const clave = prompt('🔑 Ingresa la clave de acceso:');
+      if (clave === '2025') {
+        rutaActualPartes = [];
+        document.getElementById('gestorCarpetaPrivada').classList.remove('oculto');
+        document.getElementById('accesoCarpeta1984').classList.add('oculto');
+        listarArchivosSupabase();
+      } else if (clave !== null) {
+        alert('❌ Clave incorrecta.');
+      }
+    }
+
+    function cerrarCarpetaPrivada() {
+      ocultarMenuContexto();
+      cerrarVisorImagen();
+      document.getElementById('gestorCarpetaPrivada').classList.add('oculto');
+      document.getElementById('buscadorScripts').value = '';
+    }
+
+    async function listarArchivosSupabase() {
+      ocultarMenuContexto();
+      renderRutaSupabase();
+      const contenedor = document.getElementById('listaArchivosSupabase');
+      const sb = getSupabase();
+      if (!sb) {
+        contenedor.innerHTML = '<p style="color:#ff6464;font-size:13px;">Cargando librería de Supabase, intenta de nuevo en 2 segundos...</p>';
+        return;
