@@ -1285,14 +1285,27 @@
       if (event.key === 'Enter') verificarClave();
     });
 
-const PROYECTO_ID = 'ygpsqwwovhlqmgknczgz';
+<script>
+    const PROYECTO_ID = 'ygpsqwwovhlqmgknczgz';
     const SUPABASE_URL = 'https://' + PROYECTO_ID + '.supabase.co';
     const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlncHNxd3dvdmhscW1na25jemd6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjQ0ODIsImV4cCI6MjExMjk0MDQ4Mn0.OIJ35d239yDBHTicnC5GYnHJner9d8V0qlTjIvC7ZSM';
     const NOMBRE_BUCKET = 'carpeta privada';
+
     let supabaseClient = null;
     let rutaActualPartes = [];
     let itemMenuActual = null;
+    let urlBlobVisorActual = null;
+    let zoomVisorActual = 1;
+    let renderTokenSupabase = 0;
+
     const cacheUrlsPublicas = new Map();
+    const cacheUrlsFirmadas = new Map();
+
+    function escapeHtml(texto) {
+      return String(texto ?? '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
 
     function getSupabase() {
       if (!supabaseClient && window.supabase) {
@@ -1306,9 +1319,37 @@ const PROYECTO_ID = 'ygpsqwwovhlqmgknczgz';
         return cacheUrlsPublicas.get(rutaCompleta);
       }
       const sb = getSupabase();
+      if (!sb) return '';
       const { data } = sb.storage.from(NOMBRE_BUCKET).getPublicUrl(rutaCompleta);
-      cacheUrlsPublicas.set(rutaCompleta, data.publicUrl);
-      return data.publicUrl;
+      const url = data?.publicUrl || '';
+      if (url) cacheUrlsPublicas.set(rutaCompleta, url);
+      return url;
+    }
+
+    async function obtenerUrlFirmada(rutaCompleta, forzar = false) {
+      const ahora = Date.now();
+      if (!forzar && cacheUrlsFirmadas.has(rutaCompleta)) {
+        const entrada = cacheUrlsFirmadas.get(rutaCompleta);
+        if (entrada.expira > ahora) return entrada.url;
+      }
+      const sb = getSupabase();
+      if (!sb) return '';
+      const { data, error } = await sb.storage
+        .from(NOMBRE_BUCKET)
+        .createSignedUrl(rutaCompleta, 3600);
+      if (error || !data?.signedUrl) return '';
+      cacheUrlsFirmadas.set(rutaCompleta, { url: data.signedUrl, expira: ahora + 50 * 60 * 1000 });
+      return data.signedUrl;
+    }
+
+    function limpiarCacheRuta(rutaCompleta) {
+      cacheUrlsPublicas.delete(rutaCompleta);
+      cacheUrlsFirmadas.delete(rutaCompleta);
+    }
+
+    function limpiarCacheCompleta() {
+      cacheUrlsPublicas.clear();
+      cacheUrlsFirmadas.clear();
     }
 
     function obtenerPrefijoCarpeta() {
@@ -1317,6 +1358,15 @@ const PROYECTO_ID = 'ygpsqwwovhlqmgknczgz';
 
     function limpiarNombreSegmento(nombre) {
       return nombre.trim().replace(/[\\/]+/g, '-');
+    }
+
+    function conservarExtensionSiFalta(nombreActual, nombreNuevo) {
+      const tieneExtNueva = /\.[a-z0-9]{2,5}$/i.test(nombreNuevo);
+      const matchExtVieja = (nombreActual || '').match(/(\.[a-z0-9]{2,5})$/i);
+      if (!tieneExtNueva && matchExtVieja) {
+        return nombreNuevo + matchExtVieja[1].toLowerCase();
+      }
+      return nombreNuevo;
     }
 
     function ocultarMenuContexto() {
@@ -1353,7 +1403,7 @@ const PROYECTO_ID = 'ygpsqwwovhlqmgknczgz';
       if (actual.tipo === 'carpeta') {
         navegarCarpetaSupabase(rutaActualPartes.concat(actual.nombre));
       } else {
-        verArchivoSupabase(actual.nombre, actual.url);
+        verArchivoSupabase(actual.nombre, actual.url, actual.rutaCompleta, actual.archivo);
       }
     });
 
@@ -1412,8 +1462,19 @@ const PROYECTO_ID = 'ygpsqwwovhlqmgknczgz';
       listarArchivosSupabase();
     }
 
-    function esImagen(nombre) {
-      return /\.(png|jpe?g|gif|webp|bmp|svg|avif)$/i.test(nombre);
+    function esImagen(nombre, archivo = null) {
+      const mime = (archivo?.metadata?.mimetype || '').toLowerCase();
+      return mime.startsWith('image/') || /\.(png|jpe?g|gif|webp|bmp|svg|avif)$/i.test(nombre);
+    }
+
+    function esPdf(nombre, archivo = null) {
+      const mime = (archivo?.metadata?.mimetype || '').toLowerCase();
+      return mime === 'application/pdf' || /\.pdf$/i.test(nombre);
+    }
+
+    function esTexto(nombre, archivo = null) {
+      const mime = (archivo?.metadata?.mimetype || '').toLowerCase();
+      return mime.startsWith('text/') || /\.(txt|md|log|json|csv|bat|cmd|ps1|sh|html|css|js)$/i.test(nombre);
     }
 
     function obtenerEtiquetaTipo(nombre) {
@@ -1424,46 +1485,78 @@ const PROYECTO_ID = 'ygpsqwwovhlqmgknczgz';
       return { badge: (ext || 'FILE').toUpperCase().slice(0, 4), color: '#0284c7' };
     }
 
-    function verArchivoSupabase(nombreArchivo, urlPublica) {
+    function asegurarControlesVisor() {
       const visor = document.getElementById('visorImagenSupabase');
+      if (!visor) return null;
+
+      let pre = document.getElementById('textoVisorSupabase');
+      if (!pre) {
+        pre = document.createElement('pre');
+        pre.id = 'textoVisorSupabase';
+        pre.className = 'oculto';
+        pre.style.cssText = 'width:100%; max-height:70vh; overflow:auto; margin:8px 0 0; padding:12px; border-radius:8px; background:#020617; color:#e2e8f0; font-size:13px; white-space:pre-wrap; word-break:break-word; text-align:left;';
+        visor.appendChild(pre);
+      }
+
+      if (!document.getElementById('barraZoomVisorSupabase')) {
+        const barra = document.createElement('div');
+        barra.id = 'barraZoomVisorSupabase';
+        barra.style.cssText = 'display:flex; gap:6px; justify-content:center; margin-bottom:8px; flex-wrap:wrap;';
+        barra.innerHTML = `
+          <button type="button" id="btnZoomMenosSup" class="btn-mini">-</button>
+          <button type="button" id="btnZoomResetSup" class="btn-mini">100%</button>
+          <button type="button" id="btnZoomMasSup" class="btn-mini">+</button>
+        `;
+        const titulo = document.getElementById('tituloVisorSupabase');
+        if (titulo && titulo.parentNode) {
+          titulo.parentNode.insertBefore(barra, titulo.nextSibling);
+        } else {
+          visor.prepend(barra);
+        }
+
+        const aplicarZoom = () => {
+          const img = document.getElementById('imgVisorSupabase');
+          const reset = document.getElementById('btnZoomResetSup');
+          if (img) img.style.transform = `scale(${zoomVisorActual})`;
+          if (reset) reset.textContent = `${Math.round(zoomVisorActual * 100)}%`;
+        };
+
+        document.getElementById('btnZoomMenosSup').onclick = () => {
+          zoomVisorActual = Math.max(0.5, zoomVisorActual - 0.25);
+          aplicarZoom();
+        };
+        document.getElementById('btnZoomMasSup').onclick = () => {
+          zoomVisorActual = Math.min(3, zoomVisorActual + 0.25);
+          aplicarZoom();
+        };
+        document.getElementById('btnZoomResetSup').onclick = () => {
+          zoomVisorActual = 1;
+          aplicarZoom();
+        };
+      }
+
+      return visor;
+    }
+
+    async function verArchivoSupabase(nombreArchivo, urlPublica = '', rutaCompletaParam = '', archivo = null) {
+      const visor = asegurarControlesVisor();
+      if (!visor) return;
+
       const titulo = document.getElementById('tituloVisorSupabase');
       const img = document.getElementById('imgVisorSupabase');
       const frame = document.getElementById('frameVisorSupabase');
+      const pre = document.getElementById('textoVisorSupabase');
+      const rutaCompleta = rutaCompletaParam || (obtenerPrefijoCarpeta() + nombreArchivo);
 
-      titulo.textContent = `${esImagen(nombreArchivo) ? '🖼️' : '📄'} ${nombreArchivo}`;
-
-      if (esImagen(nombreArchivo)) {
-        if (frame) {
-          frame.classList.add('oculto');
-          frame.src = '';
-        }
-        if (img) {
-          img.classList.remove('oculto');
-          if (img.src !== urlPublica) {
-            img.src = urlPublica;
-          }
-        }
-      } else {
-        if (img) {
-          img.classList.add('oculto');
-          img.src = '';
-        }
-        if (frame) {
-          frame.src = urlPublica;
-          frame.classList.remove('oculto');
-        }
+      if (urlBlobVisorActual) {
+        URL.revokeObjectURL(urlBlobVisorActual);
+        urlBlobVisorActual = null;
       }
 
-      visor.classList.remove('oculto');
-      visor.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }
-
-    function cerrarVisorImagen() {
-      const visor = document.getElementById('visorImagenSupabase');
-      const img = document.getElementById('imgVisorSupabase');
-      const frame = document.getElementById('frameVisorSupabase');
-      if (visor) visor.classList.add('oculto');
+      zoomVisorActual = 1;
       if (img) {
+        img.style.transform = 'scale(1)';
+        img.style.transformOrigin = 'center center';
         img.classList.add('oculto');
         img.src = '';
       }
@@ -1471,7 +1564,101 @@ const PROYECTO_ID = 'ygpsqwwovhlqmgknczgz';
         frame.classList.add('oculto');
         frame.src = '';
       }
+      if (pre) {
+        pre.classList.add('oculto');
+        pre.textContent = '';
+      }
+      const btnReset = document.getElementById('btnZoomResetSup');
+      if (btnReset) btnReset.textContent = '100%';
+
+      if (titulo) titulo.textContent = `⏳ Cargando ${nombreArchivo}...`;
+      visor.classList.remove('oculto');
+      visor.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+      try {
+        const urlFirmada = await obtenerUrlFirmada(rutaCompleta);
+        const urlCandidata = urlFirmada || urlPublica;
+        if (!urlCandidata) throw new Error('No se pudo obtener URL de acceso.');
+
+        const resp = await fetch(urlCandidata);
+        if (!resp.ok) throw new Error(`Error HTTP ${resp.status}`);
+        const blob = await resp.blob();
+        urlBlobVisorActual = URL.createObjectURL(blob);
+
+        const mimeReal = (blob.type || archivo?.metadata?.mimetype || '').toLowerCase();
+
+        if (mimeReal.startsWith('image/') || esImagen(nombreArchivo, archivo)) {
+          if (titulo) titulo.textContent = `🖼️ ${nombreArchivo}`;
+          if (img) {
+            img.onload = () => img.classList.remove('oculto');
+            img.onerror = async () => {
+              if (pre) {
+                pre.textContent = await blob.text();
+                pre.classList.remove('oculto');
+              }
+            };
+            img.src = urlBlobVisorActual;
+          }
+        } else if (mimeReal === 'application/pdf' || esPdf(nombreArchivo, archivo)) {
+          if (titulo) titulo.textContent = `📕 ${nombreArchivo}`;
+          if (frame) {
+            frame.src = urlBlobVisorActual;
+            frame.classList.remove('oculto');
+          }
+        } else if (mimeReal.startsWith('text/') || esTexto(nombreArchivo, archivo)) {
+          if (titulo) titulo.textContent = `📝 ${nombreArchivo}`;
+          if (pre) {
+            pre.textContent = await blob.text();
+            pre.classList.remove('oculto');
+          }
+        } else {
+          if (titulo) titulo.textContent = `📄 ${nombreArchivo}`;
+          if (frame) {
+            frame.src = urlBlobVisorActual;
+            frame.classList.remove('oculto');
+          }
+        }
+      } catch (err) {
+        if (titulo) titulo.textContent = `⚠️ ${nombreArchivo}`;
+        if (pre) {
+          pre.textContent = 'No se pudo visualizar en la página: ' + (err.message || err);
+          pre.classList.remove('oculto');
+        }
+      }
     }
+
+    function cerrarVisorImagen() {
+      const visor = document.getElementById('visorImagenSupabase');
+      const img = document.getElementById('imgVisorSupabase');
+      const frame = document.getElementById('frameVisorSupabase');
+      const pre = document.getElementById('textoVisorSupabase');
+
+      if (urlBlobVisorActual) {
+        URL.revokeObjectURL(urlBlobVisorActual);
+        urlBlobVisorActual = null;
+      }
+      if (visor) visor.classList.add('oculto');
+      if (img) {
+        img.classList.add('oculto');
+        img.src = '';
+        img.style.transform = 'scale(1)';
+      }
+      if (frame) {
+        frame.classList.add('oculto');
+        frame.src = '';
+      }
+      if (pre) {
+        pre.classList.add('oculto');
+        pre.textContent = '';
+      }
+    }
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        ocultarMenuContexto();
+        cerrarVisorImagen();
+      }
+    });
 
     async function crearSubcarpetaSupabase() {
       const nombreRaw = prompt('📁 Nombre de la nueva carpeta (o subcarpeta):');
@@ -1540,7 +1727,7 @@ const PROYECTO_ID = 'ygpsqwwovhlqmgknczgz';
           await sb.storage.from(NOMBRE_BUCKET).remove(rutas);
           await sb.storage.from(NOMBRE_BUCKET).remove([origenCarpeta + '.keep']);
         }
-        cacheUrlsPublicas.clear();
+        limpiarCacheCompleta();
         listarArchivosSupabase();
       } catch (err) {
         alert('Error al renombrar carpeta: ' + (err.message || err));
@@ -1550,7 +1737,8 @@ const PROYECTO_ID = 'ygpsqwwovhlqmgknczgz';
     async function renombrarArchivoSupabase(nombreActual) {
       const nuevoRaw = prompt('✏️ Nuevo nombre para el archivo:', nombreActual);
       if (!nuevoRaw) return;
-      const nuevoNombre = limpiarNombreSegmento(nuevoRaw);
+      let nuevoNombre = limpiarNombreSegmento(nuevoRaw);
+      nuevoNombre = conservarExtensionSiFalta(nombreActual, nuevoNombre);
       if (!nuevoNombre || nuevoNombre === nombreActual) return;
 
       const sb = getSupabase();
@@ -1566,7 +1754,8 @@ const PROYECTO_ID = 'ygpsqwwovhlqmgknczgz';
       const { error: errDel } = await sb.storage.from(NOMBRE_BUCKET).remove([origen]);
       if (errDel) return alert('Se copió con el nuevo nombre pero no se pudo borrar el anterior: ' + errDel.message);
 
-      cacheUrlsPublicas.delete(origen);
+      limpiarCacheRuta(origen);
+      limpiarCacheRuta(destino);
       cerrarVisorImagen();
       listarArchivosSupabase();
     }
@@ -1582,7 +1771,7 @@ const PROYECTO_ID = 'ygpsqwwovhlqmgknczgz';
         const paraBorrar = rutas.concat([rutaCarpeta + '.keep']);
         const { error } = await sb.storage.from(NOMBRE_BUCKET).remove(paraBorrar);
         if (error) throw error;
-        cacheUrlsPublicas.clear();
+        limpiarCacheCompleta();
         cerrarVisorImagen();
         listarArchivosSupabase();
       } catch (err) {
@@ -1621,10 +1810,33 @@ const PROYECTO_ID = 'ygpsqwwovhlqmgknczgz';
       document.getElementById('buscadorScripts').value = '';
     }
 
+    function crearBarraBotonesTarjeta(acciones) {
+      const barra = document.createElement('div');
+      barra.style.cssText = 'display:flex; gap:4px; justify-content:center; flex-wrap:wrap; margin-top:8px; width:100%;';
+
+      acciones.forEach(({ texto, bg, onClick }) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = texto;
+        btn.style.cssText = `background:${bg}; color:#fff; border:none; border-radius:6px; padding:4px 7px; font-size:11px; font-weight:700; cursor:pointer;`;
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          onClick();
+        });
+        barra.appendChild(btn);
+      });
+
+      return barra;
+    }
+
     async function listarArchivosSupabase() {
+      const tokenActual = ++renderTokenSupabase;
       ocultarMenuContexto();
       renderRutaSupabase();
+
       const contenedor = document.getElementById('listaArchivosSupabase');
+      if (!contenedor) return;
+
       const sb = getSupabase();
       if (!sb) {
         contenedor.innerHTML = '<p style="color:#ff6464;font-size:13px;">Cargando librería de Supabase, intenta de nuevo en 2 segundos...</p>';
@@ -1639,6 +1851,8 @@ const PROYECTO_ID = 'ygpsqwwovhlqmgknczgz';
         sortBy: { column: 'name', order: 'asc' }
       });
 
+      if (tokenActual !== renderTokenSupabase) return;
+
       if (error) {
         contenedor.innerHTML = `<p style="color:#ff6464;font-size:13px;">Error: ${escapeHtml(error.message)}</p>`;
         return;
@@ -1652,7 +1866,7 @@ const PROYECTO_ID = 'ygpsqwwovhlqmgknczgz';
         return;
       }
 
-      contenedor.innerHTML = '';
+      const fragmento = document.createDocumentFragment();
 
       carpetas.forEach(carpeta => {
         const tarjeta = document.createElement('div');
@@ -1677,15 +1891,22 @@ const PROYECTO_ID = 'ygpsqwwovhlqmgknczgz';
         nombreLbl.style.cssText = 'color:#f1f5f9; font-size:12px; font-weight:600; word-break:break-word; line-height:1.25; max-width:100%;';
         nombreLbl.textContent = carpeta.name;
 
-        tarjeta.appendChild(iconoCarpeta);
-        tarjeta.appendChild(nombreLbl);
-        contenedor.appendChild(tarjeta);
+        const botones = crearBarraBotonesTarjeta([
+          { texto: 'Ver', bg: '#0284c7', onClick: () => navegarCarpetaSupabase(rutaActualPartes.concat(carpeta.name)) },
+          { texto: 'Renombrar', bg: '#d97706', onClick: () => renombrarCarpetaSupabase(carpeta.name) },
+          { texto: 'Eliminar', bg: '#dc2626', onClick: () => eliminarCarpetaSupabase(carpeta.name) }
+        ]);
+
+        tarjeta.append(iconoCarpeta, nombreLbl, botones);
+        fragmento.appendChild(tarjeta);
       });
 
-      archivos.forEach(archivo => {
+      for (const archivo of archivos) {
+        if (tokenActual !== renderTokenSupabase) return;
+
         const rutaCompleta = prefijo + archivo.name;
         const urlPublica = obtenerUrlRapida(rutaCompleta);
-        const esImg = esImagen(archivo.name);
+        const esImg = esImagen(archivo.name, archivo);
 
         const tarjeta = document.createElement('div');
         tarjeta.style.cssText = 'position:relative; display:flex; flex-direction:column; align-items:center; text-align:center; background:#040e1d; border:1px solid rgba(0,200,255,0.22); border-radius:10px; padding:10px 8px; cursor:pointer; transition:transform 0.12s ease, border-color 0.12s ease;';
@@ -1698,8 +1919,14 @@ const PROYECTO_ID = 'ygpsqwwovhlqmgknczgz';
           tarjeta.style.transform = 'translateY(0)';
         });
 
-        tarjeta.addEventListener('click', () => verArchivoSupabase(archivo.name, urlPublica));
-        tarjeta.addEventListener('contextmenu', (e) => mostrarMenuContexto(e, { tipo: 'archivo', nombre: archivo.name, url: urlPublica }));
+        tarjeta.addEventListener('click', () => verArchivoSupabase(archivo.name, urlPublica, rutaCompleta, archivo));
+        tarjeta.addEventListener('contextmenu', (e) => mostrarMenuContexto(e, {
+          tipo: 'archivo',
+          nombre: archivo.name,
+          url: urlPublica,
+          rutaCompleta,
+          archivo
+        }));
 
         const cajaVista = document.createElement('div');
         cajaVista.style.cssText = 'width:100%; height:105px; border-radius:8px; overflow:hidden; background:#091526; display:flex; align-items:center; justify-content:center; margin-bottom:8px;';
@@ -1711,6 +1938,19 @@ const PROYECTO_ID = 'ygpsqwwovhlqmgknczgz';
           miniatura.loading = 'eager';
           miniatura.decoding = 'async';
           miniatura.style.cssText = 'width:100%; height:100%; object-fit:cover;';
+          miniatura.onerror = async () => {
+            if (miniatura.dataset.fallbackDone) {
+              cajaVista.innerHTML = `<span style="color:#38bdf8;font-weight:700;font-size:12px;">${escapeHtml(archivo.name.slice(0, 6).toUpperCase())}</span>`;
+              return;
+            }
+            miniatura.dataset.fallbackDone = '1';
+            const firmada = await obtenerUrlFirmada(rutaCompleta, true);
+            if (firmada) {
+              miniatura.src = firmada;
+            } else {
+              cajaVista.innerHTML = `<span style="color:#38bdf8;font-weight:700;font-size:12px;">${escapeHtml(archivo.name.slice(0, 6).toUpperCase())}</span>`;
+            }
+          };
           cajaVista.appendChild(miniatura);
         } else {
           const infoDoc = obtenerEtiquetaTipo(archivo.name);
@@ -1724,15 +1964,24 @@ const PROYECTO_ID = 'ygpsqwwovhlqmgknczgz';
         nombreLbl.style.cssText = 'color:#e2e8f0; font-size:12px; word-break:break-word; line-height:1.25; max-width:100%;';
         nombreLbl.textContent = archivo.name;
 
-        tarjeta.appendChild(cajaVista);
-        tarjeta.appendChild(nombreLbl);
-        contenedor.appendChild(tarjeta);
-      });
+        const botones = crearBarraBotonesTarjeta([
+          { texto: 'Ver', bg: '#0284c7', onClick: () => verArchivoSupabase(archivo.name, urlPublica, rutaCompleta, archivo) },
+          { texto: 'Renombrar', bg: '#d97706', onClick: () => renombrarArchivoSupabase(archivo.name) },
+          { texto: 'Eliminar', bg: '#dc2626', onClick: () => eliminarArchivoSupabase(archivo.name) }
+        ]);
+
+        tarjeta.append(cajaVista, nombreLbl, botones);
+        fragmento.appendChild(tarjeta);
+      }
+
+      if (tokenActual !== renderTokenSupabase) return;
+      contenedor.innerHTML = '';
+      contenedor.appendChild(fragmento);
     }
 
     async function subirArchivoSupabase() {
       const input = document.getElementById('archivoSubirSupabase');
-      const archivo = input.files[0];
+      const archivo = input?.files?.[0];
       if (!archivo) return alert('Selecciona un archivo primero.');
 
       const sb = getSupabase();
@@ -1742,7 +1991,7 @@ const PROYECTO_ID = 'ygpsqwwovhlqmgknczgz';
       const { error } = await sb.storage.from(NOMBRE_BUCKET).upload(rutaDestino, archivo, { upsert: true });
       if (error) return alert('Error al subir: ' + error.message);
 
-      cacheUrlsPublicas.delete(rutaDestino);
+      limpiarCacheRuta(rutaDestino);
       input.value = '';
       listarArchivosSupabase();
     }
@@ -1756,38 +2005,11 @@ const PROYECTO_ID = 'ygpsqwwovhlqmgknczgz';
       const rutaDestino = obtenerPrefijoCarpeta() + nombreArchivo;
       const { error } = await sb.storage.from(NOMBRE_BUCKET).remove([rutaDestino]);
       if (error) return alert('Error al eliminar: ' + error.message);
-      cacheUrlsPublicas.delete(rutaDestino);
+
+      limpiarCacheRuta(rutaDestino);
       cerrarVisorImagen();
       listarArchivosSupabase();
     }
   </script>
 </body>
 </html>
-
-    function abrirCarpetaPrivada2025() {
-      const clave = prompt('🔑 Ingresa la clave de acceso:');
-      if (clave === '2025') {
-        rutaActualPartes = [];
-        document.getElementById('gestorCarpetaPrivada').classList.remove('oculto');
-        document.getElementById('accesoCarpeta1984').classList.add('oculto');
-        listarArchivosSupabase();
-      } else if (clave !== null) {
-        alert('❌ Clave incorrecta.');
-      }
-    }
-
-    function cerrarCarpetaPrivada() {
-      ocultarMenuContexto();
-      cerrarVisorImagen();
-      document.getElementById('gestorCarpetaPrivada').classList.add('oculto');
-      document.getElementById('buscadorScripts').value = '';
-    }
-
-    async function listarArchivosSupabase() {
-      ocultarMenuContexto();
-      renderRutaSupabase();
-      const contenedor = document.getElementById('listaArchivosSupabase');
-      const sb = getSupabase();
-      if (!sb) {
-        contenedor.innerHTML = '<p style="color:#ff6464;font-size:13px;">Cargando librería de Supabase, intenta de nuevo en 2 segundos...</p>';
-        return;
