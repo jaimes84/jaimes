@@ -1762,38 +1762,73 @@ await sb.storage.from(NOMBRE_BUCKET).remove(rutas);
 limpiarCacheCompleta();
 listarArchivosSupabase();
 }
-// --- PANTALLA DE BIENVENIDA Y DESBLOQUEO ---
-function irALogin() {
-const pantallasInicio = ['pantallaBienvenida', 'pantallaCarga', 'splashScreen', 'inicioSistema'];
-pantallasInicio.forEach(id => {
-const el = document.getElementById(id);
-if (el) el.classList.add('oculto');
-});
-const destinos = ['pantallaLogin', 'loginScreen', 'panelPrincipal', 'appPrincipal', 'contenedorPrincipal'];
-for (const id of destinos) {
-const el = document.getElementById(id);
-if (el) {
-el.classList.remove('oculto');
-break;
-}
-}
-listarArchivosSupabase();
-}
-document.addEventListener('DOMContentLoaded', function () {
-let progreso = 0;
-const barra = document.getElementById('barraProgreso') || document.getElementById('progresoCarga');
-const texto = document.getElementById('textoProgreso') || document.getElementById('porcentajeCarga');
-const intervalo = setInterval(() => {
-progreso += 10;
-if (barra) barra.style.width = progreso + '%';
-if (texto) texto.textContent = Iniciando sistema... ${progreso}%;
-if (progreso >= 100) {
-clearInterval(intervalo);
-if (texto) texto.textContent = 'Sistema listo - 100%';
-}
-}, 120);
-});
+    // --- PANTALLA DE INTRODUCCIÓN, LOGIN Y DESBLOQUEO ---
+    function verIntro() {
+      document.getElementById('pantallaIntro')?.classList.remove('oculto');
+      document.getElementById('pantallaLogin')?.classList.add('oculto');
+      document.getElementById('bienvenida')?.classList.add('oculto');
+    }
 
+    function irALogin() {
+      document.getElementById('pantallaIntro')?.classList.add('oculto');
+      document.getElementById('pantallaLogin')?.classList.remove('oculto');
+    }
+
+    function toggleClave() {
+      const input = document.querySelector('#pantallaLogin input');
+      if (!input) return;
+      input.type = input.type === 'password' ? 'text' : 'password';
+    }
+
+    function verificarClave() {
+      const input = document.querySelector('#pantallaLogin input');
+      const err = document.getElementById('mensajeError');
+      const clave = (input?.value || '').trim();
+
+      if (!clave) {
+        if (err) err.style.display = 'block';
+        return;
+      }
+
+      if (err) err.style.display = 'none';
+      document.getElementById('pantallaLogin')?.classList.add('oculto');
+      document.getElementById('bienvenida')?.classList.remove('oculto');
+
+      let progBienvenida = 0;
+      const barraB = document.getElementById('barraBienvenida');
+      const intB = setInterval(() => {
+        progBienvenida += 20;
+        if (barraB) barraB.style.width = progBienvenida + '%';
+        if (progBienvenida >= 100) {
+          clearInterval(intB);
+          abrirPanel();
+        }
+      }, 150);
+    }
+
+    function abrirPanel() {
+      document.getElementById('bienvenida')?.classList.add('oculto');
+      document.getElementById('tarjetaPrincipal')?.classList.add('oculto');
+      const panel = document.getElementById('panelPrincipal') || document.querySelector('[id*="panel"]');
+      if (panel) panel.classList.remove('oculto');
+      listarArchivosSupabase();
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+      let progreso = 0;
+      const barra = document.getElementById('barraIntro');
+      const texto = document.getElementById('textoIntroPct');
+
+      const intervalo = setInterval(() => {
+        progreso += 10;
+        if (barra) barra.style.width = progreso + '%';
+        if (texto) texto.textContent = `Iniciando sistema... ${progreso}%`;
+        if (progreso >= 100) {
+          clearInterval(intervalo);
+          if (texto) texto.textContent = 'Sistema listo - 100%';
+        }
+      }, 120);
+    });
   </script>
 </body>
 </html>
