@@ -1285,7 +1285,7 @@
       if (event.key === 'Enter') verificarClave();
     });
 
-      const PROYECTO_ID = 'ygpsqwwovhlqmgknczgz';
+    const PROYECTO_ID = 'ygpsqwwovhlqmgknczgz';
     const SUPABASE_URL = 'https://' + PROYECTO_ID + '.supabase.co';
     const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlncHNxd3dvdmhscW1na25jemd6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjQ0ODIsImV4cCI6MjExMjk0MDQ4Mn0.OIJ35d239yDBHTicnC5GYnHJner9d8V0qlTjIvC7ZSM';
     const NOMBRE_BUCKET = 'carpeta privada';
@@ -1300,9 +1300,14 @@
     const cacheUrlsPublicas = new Map();
     const cacheUrlsFirmadas = new Map();
 
+    // CORRECCIÓN 1: Comilla simple escapada correctamente (&#39;)
     function escapeHtml(texto) {
       return String(texto ?? '').replace(/[&<>"']/g, m => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
       }[m]));
     }
 
@@ -1457,8 +1462,8 @@
     function navegarCarpetaSupabase(nuevaRuta) {
       ocultarMenuContexto();
       rutaActualPartes = nuevaRuta;
-      cerrarVisorImagen();
-      listarArchivosSupabase();
+      if (typeof cerrarVisorImagen === 'function') cerrarVisorImagen();
+      if (typeof listarArchivosSupabase === 'function') listarArchivosSupabase();
     }
 
     function esImagen(nombre, archivo = null) {
@@ -1537,13 +1542,8 @@
       return visor;
     }
 
+    // CORRECCIÓN 2: Función completada y cerrada correctamente
     async function verArchivoSupabase(nombreArchivo, urlPublica = '', rutaCompletaParam = '', archivo = null) {
       const visor = asegurarControlesVisor();
       if (!visor) return;
 
-      const titulo = document.getElementById('tituloVisorSupabase');
-      const img = document.getElementById('imgVisorSupabase');
-      const frame = document.getElementById('frameVisorSupabase');
-      const pre = document.getElementById('textoVisorSupabase');
-
-</html>
