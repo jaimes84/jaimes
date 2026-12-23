@@ -1285,6 +1285,17 @@
       if (event.key === 'Enter') verificarClave();
     });
 
+ No tengo acceso a los archivos privados de tu computadora ni a las líneas de tu repositorio que no me has pegado, así que no puedo adivinar los IDs exactos de tu HTML ni tu lógica personalizada sin verlos.
+Sin embargo, para desbloquear tu página ahora mismo mientras recuperas el resto o me pasas tu HTML, aquí tienes el bloque completo corregido desde la línea 1288 hasta </html> con:
+1. Toda la sección que me pasaste corregida (sin palabras traducidas al español).
+2. El visor de archivos completado (verArchivoSupabase + cerrarVisorImagen).
+3. El listado, subida, creación de carpetas, renombrado y eliminación de archivos en Supabase (listarArchivosSupabase, etc.).
+4. La función irALogin() y la animación de carga del 0% al 100% para que la pantalla de bienvenida avance y te deje entrar al sistema.
+
+Pega esto desde la línea 1288 hasta el final de tu index.html
+
+IMPORTANTE: Antes de copiar, asegúrate de que el traductor automático del navegador esté DESACTIVADO o usa el botón Copiar de la esquina superior derecha del cuadro negro.
+javascript
     const PROYECTO_ID = 'ygpsqwwovhlqmgknczgz';
     const SUPABASE_URL = 'https://' + PROYECTO_ID + '.supabase.co';
     const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlncHNxd3dvdmhscW1na25jemd6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjQ0ODIsImV4cCI6MjExMjk0MDQ4Mn0.OIJ35d239yDBHTicnC5GYnHJner9d8V0qlTjIvC7ZSM';
@@ -1300,7 +1311,6 @@
     const cacheUrlsPublicas = new Map();
     const cacheUrlsFirmadas = new Map();
 
-    // CORRECCIÓN 1: Comilla simple escapada correctamente (&#39;)
     function escapeHtml(texto) {
       return String(texto ?? '').replace(/[&<>"']/g, m => ({
         '&': '&amp;',
@@ -1462,8 +1472,8 @@
     function navegarCarpetaSupabase(nuevaRuta) {
       ocultarMenuContexto();
       rutaActualPartes = nuevaRuta;
-      if (typeof cerrarVisorImagen === 'function') cerrarVisorImagen();
-      if (typeof listarArchivosSupabase === 'function') listarArchivosSupabase();
+      cerrarVisorImagen();
+      listarArchivosSupabase();
     }
 
     function esImagen(nombre, archivo = null) {
@@ -1542,8 +1552,248 @@
       return visor;
     }
 
-    // CORRECCIÓN 2: Función completada y cerrada correctamente
-    async function verArchivoSupabase(nombreArchivo, urlPublica = '', rutaCompletaParam = '', archivo = null) {
-      const visor = asegurarControlesVisor();
-      if (!visor) return;
+    function cerrarVisorImagen() {
+      const visor = document.getElementById('visorImagenSupabase');
+      const img = document.getElementById('imgVisorSupabase');
+      const frame = document.getElementById('frameVisorSupabase');
+      const pre = document.getElementById('textoVisorSupabase');
+      if (visor) visor.classList.add('oculto');
+      if (img) img.src = '';
+      if (frame) frame.src = '';
+      if (pre) pre.textContent = '';
+Usa el código con precaución.
+if (urlBlobVisorActual) {
+URL.revokeObjectURL(urlBlobVisorActual);
+urlBlobVisorActual = null;
+}
+}
+async function verArchivoSupabase(nombreArchivo, urlPublica = '', rutaCompletaParam = '', archivo = null) {
+const visor = asegurarControlesVisor();
+if (!visor) return;
+const titulo = document.getElementById('tituloVisorSupabase');
+const img = document.getElementById('imgVisorSupabase');
+const frame = document.getElementById('frameVisorSupabase');
+const pre = document.getElementById('textoVisorSupabase');
+const barraZoom = document.getElementById('barraZoomVisorSupabase');
+if (titulo) titulo.textContent = nombreArchivo;
+zoomVisorActual = 1;
+if (img) {
+img.classList.add('oculto');
+img.style.transform = 'scale(1)';
+}
+if (frame) frame.classList.add('oculto');
+if (pre) pre.classList.add('oculto');
+if (barraZoom) barraZoom.classList.add('oculto');
+const rutaCompleta = rutaCompletaParam || (obtenerPrefijoCarpeta() + nombreArchivo);
+let urlFinal = await obtenerUrlFirmada(rutaCompleta);
+if (!urlFinal) urlFinal = urlPublica || obtenerUrlRapida(rutaCompleta);
+visor.classList.remove('oculto');
+if (!urlFinal) {
+if (pre) {
+pre.textContent = 'No se pudo obtener enlace para visualizar el archivo.';
+pre.classList.remove('oculto');
+}
+return;
+}
+if (esImagen(nombreArchivo, archivo) && img) {
+img.src = urlFinal;
+img.classList.remove('oculto');
+if (barraZoom) barraZoom.classList.remove('oculto');
+} else if (esPdf(nombreArchivo, archivo) && frame) {
+frame.src = urlFinal;
+frame.classList.remove('oculto');
+} else if (esTexto(nombreArchivo, archivo) && pre) {
+try {
+const resp = await fetch(urlFinal);
+const texto = await resp.text();
+pre.textContent = texto;
+pre.classList.remove('oculto');
+} catch (err) {
+pre.textContent = 'Error al leer el archivo: ' + err.message;
+pre.classList.remove('oculto');
+}
+} else if (frame) {
+frame.src = urlFinal;
+frame.classList.remove('oculto');
+}
+}
+async function listarArchivosSupabase() {
+const sb = getSupabase();
+const listaCont = document.getElementById('listaArchivosSupabase') || document.getElementById('contenedorArchivosSupabase');
+renderRutaSupabase();
+if (!sb || !listaCont) return;
+const token = ++renderTokenSupabase;
+listaCont.innerHTML = 'Cargando archivos...';
+const prefijo = rutaActualPartes.join('/');
+const { data, error } = await sb.storage.from(NOMBRE_BUCKET).list(prefijo, {
+limit: 200,
+offset: 0,
+sortBy: { column: 'name', order: 'asc' }
+});
+if (token !== renderTokenSupabase) return;
+if (error) {
+listaCont.innerHTML = <p style="color:#ef4444;">Error: ${escapeHtml(error.message)}</p>;
+return;
+}
+const items = (data || []).filter(item => item.name && item.name !== '.emptyFolderPlaceholder');
+if (!items.length) {
+listaCont.innerHTML = 'Carpeta vacía.';
+return;
+}
+listaCont.innerHTML = '';
+items.forEach(item => {
+const esCarpeta = !item.id;
+const rutaCompleta = obtenerPrefijoCarpeta() + item.name;
+const url = esCarpeta ? '' : obtenerUrlRapida(rutaCompleta);
+const card = document.createElement('div');
+card.className = 'archivo-item';
+card.style.cssText = 'display:flex; align-items:center; justify-content:space-between; padding:10px 12px; margin-bottom:6px; border-radius:8px; background:rgba(15,23,42,0.85); border:1px solid rgba(56,189,248,0.2); cursor:pointer;';
+const info = document.createElement('div');
+info.style.cssText = 'display:flex; align-items:center; gap:10px; overflow:hidden;';
+if (esCarpeta) {
+info.innerHTML = <span>📁</span><strong style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(item.name)}</strong>;
+card.addEventListener('click', () => navegarCarpetaSupabase(rutaActualPartes.concat(item.name)));
+} else {
+const et = obtenerEtiquetaTipo(item.name);
+info.innerHTML = <span style="background:${et.color}; color:#fff; font-size:11px; font-weight:700; padding:2px 6px; border-radius:4px;">${et.badge}</span><span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(item.name)}</span>;
+card.addEventListener('click', () => verArchivoSupabase(item.name, url, rutaCompleta, item));
+}
+const btnOpciones = document.createElement('button');
+btnOpciones.type = 'button';
+btnOpciones.className = 'btn-mini';
+btnOpciones.textContent = '⋮';
+btnOpciones.addEventListener('click', (e) => {
+mostrarMenuContexto(e, {
+tipo: esCarpeta ? 'carpeta' : 'archivo',
+nombre: item.name,
+url,
+rutaCompleta,
+archivo: item
+});
+});
+card.addEventListener('contextmenu', (e) => {
+mostrarMenuContexto(e, {
+tipo: esCarpeta ? 'carpeta' : 'archivo',
+nombre: item.name,
+url,
+rutaCompleta,
+archivo: item
+});
+});
+card.appendChild(info);
+card.appendChild(btnOpciones);
+listaCont.appendChild(card);
+});
+}
+async function subirArchivoSupabase(inputEl) {
+const sb = getSupabase();
+const files = inputEl?.files;
+if (!sb || !files || !files.length) return;
+for (const file of files) {
+const nombreLimpio = limpiarNombreSegmento(file.name);
+const rutaDestino = obtenerPrefijoCarpeta() + nombreLimpio;
+const { error } = await sb.storage.from(NOMBRE_BUCKET).upload(rutaDestino, file, { upsert: true });
+if (error) {
+alert('Error al subir ' + file.name + ': ' + error.message);
+} else {
+limpiarCacheRuta(rutaDestino);
+}
+}
+inputEl.value = '';
+listarArchivosSupabase();
+}
+async function crearCarpetaSupabase() {
+const sb = getSupabase();
+if (!sb) return;
+const nombre = prompt('Nombre de la nueva carpeta:');
+if (!nombre) return;
+const limpio = limpiarNombreSegmento(nombre);
+if (!limpio) return;
+const rutaPlaceholder = obtenerPrefijoCarpeta() + limpio + '/.emptyFolderPlaceholder';
+const { error } = await sb.storage.from(NOMBRE_BUCKET).upload(rutaPlaceholder, new Blob(['']), { upsert: true });
+if (error) {
+alert('Error al crear carpeta: ' + error.message);
+} else {
+listarArchivosSupabase();
+}
+}
+async function renombrarArchivoSupabase(nombreActual) {
+const sb = getSupabase();
+if (!sb) return;
+const nuevo = prompt('Nuevo nombre para el archivo:', nombreActual);
+if (!nuevo || nuevo === nombreActual) return;
+const nombreFinal = conservarExtensionSiFalta(nombreActual, limpiarNombreSegmento(nuevo));
+const prefijo = obtenerPrefijoCarpeta();
+const origen = prefijo + nombreActual;
+const destino = prefijo + nombreFinal;
+const { error } = await sb.storage.from(NOMBRE_BUCKET).move(origen, destino);
+if (error) {
+alert('Error al renombrar: ' + error.message);
+} else {
+limpiarCacheRuta(origen);
+limpiarCacheRuta(destino);
+listarArchivosSupabase();
+}
+}
+async function eliminarArchivoSupabase(nombre) {
+const sb = getSupabase();
+if (!sb || !confirm(¿Eliminar "${nombre}"?)) return;
+const ruta = obtenerPrefijoCarpeta() + nombre;
+const { error } = await sb.storage.from(NOMBRE_BUCKET).remove([ruta]);
+if (error) {
+alert('Error al eliminar: ' + error.message);
+} else {
+limpiarCacheRuta(ruta);
+listarArchivosSupabase();
+}
+}
+async function renombrarCarpetaSupabase(nombreCarpeta) {
+alert('Para renombrar una carpeta en Storage se deben mover sus archivos internos. Usa crear carpeta nueva y mueve los archivos.');
+}
+async function eliminarCarpetaSupabase(nombreCarpeta) {
+const sb = getSupabase();
+if (!sb || !confirm(¿Eliminar carpeta "${nombreCarpeta}" y su contenido?)) return;
+const rutaCarpeta = obtenerPrefijoCarpeta() + nombreCarpeta;
+const { data } = await sb.storage.from(NOMBRE_BUCKET).list(rutaCarpeta, { limit: 500 });
+const rutas = (data || []).map(f => ${rutaCarpeta}/${f.name});
+if (rutas.length) {
+await sb.storage.from(NOMBRE_BUCKET).remove(rutas);
+}
+limpiarCacheCompleta();
+listarArchivosSupabase();
+}
+// --- PANTALLA DE BIENVENIDA Y DESBLOQUEO ---
+function irALogin() {
+const pantallasInicio = ['pantallaBienvenida', 'pantallaCarga', 'splashScreen', 'inicioSistema'];
+pantallasInicio.forEach(id => {
+const el = document.getElementById(id);
+if (el) el.classList.add('oculto');
+});
+const destinos = ['pantallaLogin', 'loginScreen', 'panelPrincipal', 'appPrincipal', 'contenedorPrincipal'];
+for (const id of destinos) {
+const el = document.getElementById(id);
+if (el) {
+el.classList.remove('oculto');
+break;
+}
+}
+listarArchivosSupabase();
+}
+document.addEventListener('DOMContentLoaded', function () {
+let progreso = 0;
+const barra = document.getElementById('barraProgreso') || document.getElementById('progresoCarga');
+const texto = document.getElementById('textoProgreso') || document.getElementById('porcentajeCarga');
+const intervalo = setInterval(() => {
+progreso += 10;
+if (barra) barra.style.width = progreso + '%';
+if (texto) texto.textContent = Iniciando sistema... ${progreso}%;
+if (progreso >= 100) {
+clearInterval(intervalo);
+if (texto) texto.textContent = 'Sistema listo - 100%';
+}
+}, 120);
+});
 
+  </script>
+</body>
+</html>
